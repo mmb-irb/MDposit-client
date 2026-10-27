@@ -1467,14 +1467,27 @@ export const documentation = [
           <>
             Area per lipid (APL) analysis performed with the{' '}
             <a
+              href="https://lipyphilic.readthedocs.io/"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              LiPyphilic
+            </a>{' '} AreaPerLipid tool. The area of each lipid is calculated with a Voronoi
+            tessellation of the head groups of each leaflet, averaged over up to 100 frames
+            of the trajectory, and interpolated in a grid over the membrane plane. The protein
+            residues close to the head groups take part in the tessellation, so the area
+            occupied by the protein is not given to the lipids around it.
+            <br />
+            <br />
+            Older analyses were performed with the{' '}
+            <a
               href="https://pythonhosted.org/fatslim/documentation/apl.html"
               target="_blank"
               rel="noreferrer noopener"
             >
               FATSLiM APL
-            </a>{' '} tool. The analysis calculates the local area per lipid for each leaflet 
-            of the membrane using the most charged atom of each lipid residue as 
-            reference points. 
+            </a>{' '} tool, using the most charged atom of each lipid residue as reference
+            points and without leaving out the area of the protein.
           </>
         ),
         page: (
@@ -1482,9 +1495,9 @@ export const documentation = [
             This is the Area per Lipid analysis page.
             <br />
             <br />
-            Two heatmaps are displayed showing the local area per lipid distribution 
-            for the upper and lower leaflets of the membrane. The area is calculated 
-            on a grid across the membrane plane (XY coordinates). The color scale 
+            Two heatmaps are displayed showing the local area per lipid distribution
+            for the upper and lower leaflets of the membrane, seen from above (XY plane)
+            and keeping the proportions of the simulation box. The color scale
             represents deviations from the median APL value, where:
             <br />
             - Red indicates areas with smaller APL (compressed regions)
@@ -1493,10 +1506,20 @@ export const documentation = [
             <br />
             - Blue indicates areas with larger APL (expanded regions)
             <br />
+            - Grey indicates the area occupied by the protein, where there is no lipid data
             <br />
-            The color scale range can be adjusted using the slider below the heatmaps, 
-            which controls how many standard deviations (σ) from the median are shown. 
-            A larger value will show more extreme variations while a smaller value 
+            <br />
+            By default both leaflets share the same color scale, centered on the median
+            APL of all lipids. When the leaflets have different areas per lipid, for example
+            because they have a different number of lipids, one of them may look all red or
+            all blue. Turn off "Same color scale for both leaflets" to center each leaflet on
+            the mean APL of its own map, with its own standard deviation, and see its local
+            variations.
+            <br />
+            <br />
+            The color scale range can be adjusted using the slider below the heatmaps,
+            which controls how many standard deviations (σ) from its center are shown.
+            A larger value will show more extreme variations while a smaller value
             will highlight subtle differences.
             <br />
             <br />
