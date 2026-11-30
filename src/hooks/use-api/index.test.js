@@ -179,3 +179,41 @@ describe('useAPI', () => {
     expect(secondVisit.result.current.payload).toBe('done');
   });
 });
+
+describe('useAPI caching', () => {
+  // The storage holds a few MB per site and throws when a write does not fit in what is left.
+  // That throw happens while the response is being handled, so it used to turn a perfectly good
+  // response into an error (and, before the error message could be set on a DOMException, into a
+  // request which never settled and a component loading for ever)
+  const quotaExceeded = () => new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+
+  it('keeps the response when it does not fit next to the rest of the cache', async () => {
+    const writes = [];
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
+      writes.push(value);
+      // Only the write of the cache started anew fits
+      if (writes.length === 1) throw quotaExceeded();
+    });
+    const url = newUrl();
+    const { result } = renderHook(() => useAPI(url, { name: 'big', cacheOn: true }));
+    await respond(requests[0], { value: 'data' });
+    expect(result.current.error).toBe(null);
+    expect(result.current.payload).toEqual({ value: 'data' });
+    // The cache was started anew, holding this response alone
+    expect(writes).toHaveLength(2);
+    expect(Object.keys(JSON.parse(writes[1]))).toEqual(['big']);
+    setItem.mockRestore();
+  });
+
+  it('keeps the response when nothing can be written to the storage', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw quotaExceeded();
+    });
+    const url = newUrl();
+    const { result } = renderHook(() => useAPI(url, { name: 'bigger', cacheOn: true }));
+    await respond(requests[0], { value: 'data' });
+    expect(result.current.error).toBe(null);
+    expect(result.current.payload).toEqual({ value: 'data' });
+    setItem.mockRestore();
+  });
+});

@@ -19,18 +19,46 @@ const loading = {
 const DEFAULT_CACHE_EXPIRATION = 60 * 60 * 1000;
 
 // Load cache from localStorage
+// The storage may not be readable at all (e.g. a browser with the site data blocked) and what
+// it holds may not be readable either, and neither is a reason to leave the client without data
 const loadCache = () => {
-  const cachedData = localStorage.getItem('apiCache');
-  return cachedData ? JSON.parse(cachedData) : {};
+  try {
+    const cachedData = localStorage.getItem('apiCache');
+    return cachedData ? JSON.parse(cachedData) : {};
+  } catch (error) {
+    return {};
+  }
 };
 
-// Save cache to localStorage
+// Save cache to localStorage, telling whether it could be saved
+// The storage holds a few MB per site and throws when a write does not fit in what is left
 const saveCache = (cache) => {
-  localStorage.setItem('apiCache', JSON.stringify(cache));
+  try {
+    localStorage.setItem('apiCache', JSON.stringify(cache));
+    return true;
+  } catch (error) {
+    return false;
+  }
 };
 
 // Cache object to store API responses
 let cache = loadCache();
+
+// Keep a response in the cache
+// Caching is a convenience, so a response which cannot be stored is still a good response: it is
+// returned all the same and only the cache is given up, never the response
+// The options of a node with many projects are megabytes on their own, so they may not fit next
+// to what the storage already holds. Then the cache is started anew with this response alone,
+// since the rest may well be from an earlier session, and if it does not fit on its own either
+// then the cache is simply emptied, which also frees the storage for whatever comes next
+const storeInCache = (name, responseData) => {
+  cache[name] = responseData;
+  if (saveCache(cache)) return;
+  cache = { [name]: responseData };
+  if (saveCache(cache)) return;
+  cache = {};
+  saveCache(cache);
+};
 
 // Store all calls to the API and their state setter
 // This allows to update all states with a unique actual call
@@ -149,10 +177,7 @@ const makeCall = (url, timeout, cacheOn, name) => {
           received: endTime,
         };
         // Cache the response if caching is enabled
-        if (cacheOn) {
-          cache[name] = responseData;
-          saveCache(cache);
-        }
+        if (cacheOn) storeInCache(name, responseData);
         // Save the state to be used for future calls
         originalCall.state = responseData;
         // Update all setters wawiting for the response
