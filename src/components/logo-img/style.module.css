@@ -5,12 +5,15 @@
   box-sizing: border-box;
 }
 
+/* The inverse surface is the neutral which contrasts with the page, so it is light in dark mode
+   and dark in light mode: each of these rules applies in the single mode where it is needed */
+
 /* Dark letters in dark mode: light backdrop */
 :global([data-dark]) .light-backdrop {
-  background-color: #d9d9d9;
+  background-color: var(--mui-palette-surface-inverse);
 }
 
 /* Light letters in light mode (the light mode has no data-dark attribute): dark backdrop */
 :global(html:not([data-dark])) .dark-backdrop {
-  background-color: #424242;
+  background-color: var(--mui-palette-surface-inverse);
 }

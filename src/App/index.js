@@ -54,14 +54,16 @@ const theme = createTheme({
     light: {
       palette: {
         ...palette,
-        surface: { subtle: '#fafafa', muted: '#eeeeee' },
+        // The inverse surface contrasts with the page instead of blending into it
+        // It is used as a backdrop for the content which would not be visible otherwise
+        surface: { subtle: '#fafafa', muted: '#eeeeee', inverse: '#424242' },
         border: { strong: 'rgba(0, 0, 0, 0.23)' },
       },
     },
     dark: {
       palette: {
         ...palette,
-        surface: { subtle: '#1a1a1a', muted: '#2a2a2a' },
+        surface: { subtle: '#1a1a1a', muted: '#2a2a2a', inverse: '#d9d9d9' },
         border: { strong: 'rgba(255, 255, 255, 0.23)' },
       },
     },
