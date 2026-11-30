@@ -47,8 +47,11 @@
   color: var(--mui-palette-text-secondary);
 }
 
+/* The chart measures the space left inside this padding, so it keeps away from the card border */
 .timelineChart {
   width: 100%;
+  padding: 0 var(--space-5);
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
 }

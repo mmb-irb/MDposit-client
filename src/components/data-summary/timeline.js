@@ -14,10 +14,20 @@ const TimelineChart = ({ data, className }) => {
   const [dimensions, setDimensions] = useState({ width: 800, height: 400 });
   // Get the provided theme
   const theme = useTheme();
-  const primaryColor = theme.palette.primary.main;
   // The dark colour would be dim against the dark mode background
-  const { mode } = useColorScheme();
-  const secondaryColor = mode === 'dark' ? theme.palette.primary.light : theme.palette.primary.dark;
+  // Without a mode chosen by the user the mode is 'system', and then it is systemMode which
+  // says whether the browser/OS asked for the dark scheme
+  const { mode, systemMode } = useColorScheme();
+  const isDark = (mode === 'system' ? systemMode : mode) === 'dark';
+  const projectsColor = isDark ? theme.palette.primary.light : theme.palette.primary.dark;
+  // The MDs line takes the text colour rather than another colour of the host palette
+  // Two colours of a same palette may be two shades of a same hue (e.g. two indigos here, two
+  // cyans in cineca), and then the two lines cannot be told apart. The text colour is the one
+  // colour of the theme which contrasts with the background and with any host colour, and every
+  // host has it: the secondary colour is '#fafafa' unless the host sets its own
+  // It is taken as the CSS variable, which is the one that follows the colour scheme: the value
+  // in the theme object is the one of the light scheme, whatever scheme is being displayed
+  const mdsColor = 'var(--mui-palette-text-primary)';
 
   // Observe container size changes
   useEffect(() => {
@@ -38,7 +48,8 @@ const TimelineChart = ({ data, className }) => {
     d3.select(svgRef.current).selectAll("*").remove();
 
     // Set dimensions and margins
-    const margin = { top: 30, right: 90, bottom: 56, left: 90 };
+    // The sides only have to fit the axis numbers now that the names sit over them
+    const margin = { top: 46, right: 62, bottom: 56, left: 62 };
     const innerWidth = width - margin.left - margin.right;
     const innerHeight = height - margin.top - margin.bottom;
 
@@ -62,11 +73,16 @@ const TimelineChart = ({ data, className }) => {
 
     // Both Y axes get the same number of intervals, so they share the grid lines, each with a round step
     const tickCount = 5;
+    // The step is rounded up, so the top of an axis is its step as many times as intervals there
+    // are. A ladder of few steps overshoots: with 2 and 5 alone, 276,736 MDs over 5 intervals
+    // needs a step of 55,347, takes 100,000 and tops the axis at 500,000, which leaves the
+    // highest intervals of the grid empty. These rungs are close enough to keep that space
+    const STEP_MULTIPLES = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
     const roundStep = max => {
       const rawStep = Math.max(1, max) / tickCount;
       const magnitude = 10 ** Math.floor(Math.log10(rawStep));
       // These are counts, so the step has no decimals
-      return [1, 2, 2.5, 5, 10].map(multiple => multiple * magnitude)
+      return STEP_MULTIPLES.map(multiple => multiple * magnitude)
         .filter(Number.isInteger).find(step => step >= rawStep);
     };
     const y1Step = roundStep(d3.max(data, d => d.totalProjects));
@@ -92,8 +108,9 @@ const TimelineChart = ({ data, className }) => {
     const y1TickValues = d3.range(tickCount + 1).map(i => i * y1Step);
     const y2TickValues = d3.range(tickCount + 1).map(i => i * y2Step);
 
-    const y1Axis = d3.axisLeft(y1).tickValues(y1TickValues);
-    const y2Axis = d3.axisRight(y2).tickValues(y2TickValues);
+    // The numbers of both Y axes float next to the grid, with no line and no tick of their own
+    const y1Axis = d3.axisLeft(y1).tickValues(y1TickValues).tickSize(0).tickPadding(8);
+    const y2Axis = d3.axisRight(y2).tickValues(y2TickValues).tickSize(0).tickPadding(8);
 
     // Add horizontal grid lines (using shared y1 tick values)
     svg.append("g")
@@ -105,27 +122,32 @@ const TimelineChart = ({ data, className }) => {
           .tickFormat("")
       )
       .call(g => g.select(".domain").remove())
-      .call(g => g.selectAll(".tick line")
-        .style("stroke", "var(--mui-palette-divider)")
-        .style("stroke-dasharray", "3,3")
-      );
+      .call(g => g.selectAll(".tick line").style("stroke", "var(--mui-palette-divider)"));
 
     // Add X axis
+    // Its line is left out: the grid line of the zero is already there
     svg.append("g")
       .attr("transform", `translate(0,${innerHeight})`)
       .style("font-size", axisNumbersFontSize)
-      .call(xAxis);
+      .call(xAxis)
+      .call(g => g.select(".domain").remove());
 
     // Add primary Y axis (projects)
-    svg.append("g")
+    // Its numbers wear the colour of the projects line, which is what ties the line to this axis
+    // Neither Y axis draws its line, so nothing but the grid crosses the chart
+    const y1AxisGroup = svg.append("g")
       .style("font-size", axisNumbersFontSize)
-      .call(y1Axis);
+      .call(y1Axis)
+      .call(g => g.select(".domain").remove())
+      .call(g => g.selectAll("text").style("fill", projectsColor));
 
     // Add secondary Y axis (MDs)
-    svg.append("g")
+    const y2AxisGroup = svg.append("g")
       .attr("transform", `translate(${innerWidth}, 0)`)
       .style("font-size", axisNumbersFontSize)
-      .call(y2Axis);
+      .call(y2Axis)
+      .call(g => g.select(".domain").remove())
+      .call(g => g.selectAll("text").style("fill", mdsColor));
 
     // Create the line generators
     const projectLine = d3.line()
@@ -143,7 +165,7 @@ const TimelineChart = ({ data, className }) => {
     svg.append("path")
       .datum(data)
       .attr("fill", "none")
-      .attr("stroke", secondaryColor)
+      .attr("stroke", projectsColor)
       .attr("stroke-width", 3)
       .attr("d", projectLine);
 
@@ -151,7 +173,7 @@ const TimelineChart = ({ data, className }) => {
     svg.append("path")
       .datum(data)
       .attr("fill", "none")
-      .attr("stroke", primaryColor)
+      .style("stroke", mdsColor)
       .attr("stroke-width", 3)
       .attr("d", mdLine);
 
@@ -197,7 +219,7 @@ const TimelineChart = ({ data, className }) => {
       .attr("cy", d => y1(d.totalProjects))
       .attr("r", dotRadius)
       .attr("fill-opacity", restingDotOpacity)
-      .attr("fill", secondaryColor)
+      .attr("fill", projectsColor)
       .style("cursor", "pointer")
       .on("mouseover", showTooltipProjects)
       .on("mouseout", hideTooltip);
@@ -212,7 +234,7 @@ const TimelineChart = ({ data, className }) => {
       .attr("cy", d => y2(d.totalMds))
       .attr("r", dotRadius)
       .attr("fill-opacity", restingDotOpacity)
-      .attr("fill", primaryColor)
+      .style("fill", mdsColor)
       .style("cursor", "pointer")
       .on("mouseover", showTooltipMds)
       .on("mouseout", hideTooltip);
@@ -224,77 +246,34 @@ const TimelineChart = ({ data, className }) => {
       .style("font-size", axisLabelsFontSize)
       .text("Upload Date");
 
-    // Left Y-axis label (Projects)
-    svg.append("text")
-      .attr("transform", "rotate(-90)")
-      .attr("y", -margin.left + 5)
-      .attr("x", -(innerHeight / 2))
-      .attr("dy", "1em")
-      .style("text-anchor", "middle")
-      .style("fill", secondaryColor)
-      .style("font-size", axisLabelsFontSize)
-      .text("Total Projects");
-
-    // Right Y-axis label (MDs)
-    svg.append("text")
-      .attr("transform", "rotate(90)")
-      .attr("y", -innerWidth - margin.right + 0)
-      .attr("x", innerHeight / 2)
-      .attr("dy", "1em")
-      .style("text-anchor", "middle")
-      .style("fill", primaryColor)
-      .style("font-size", axisLabelsFontSize)
-      .text("Total MDs");
-
-    // Add legend (inside the plot area, top-center, above grid lines)
-    const legendWidth = 160;
-    const legendHeight = 22;
-    const legendX = innerWidth / 2 - legendWidth / 2;
-    const legendY = 10;
-    const legend = svg.append("g")
-      .attr("transform", `translate(${legendX}, ${legendY})`);
-
-    // White background so text is readable over grid lines
-    legend.append("rect")
-      .attr("x", -6)
-      .attr("y", -4)
-      .attr("width", legendWidth + 12)
-      .attr("height", legendHeight)
-      .style("fill", "var(--mui-palette-background-paper)")
-      .attr("opacity", 0.85)
-      .attr("rx", 3);
-
-    // Projects legend
-    legend.append("rect")
-      .attr("x", 0)
-      .attr("y", 0)
-      .attr("width", 15)
-      .attr("height", 15)
-      .attr("fill", secondaryColor);
-
-    legend.append("text")
-      .attr("x", 20)
-      .attr("y", 12)
-      .text("Projects")
-      .style("font-size", axisNumbersFontSize);
-
-    // MDs legend
-    legend.append("rect")
-      .attr("x", 100)
-      .attr("y", 0)
-      .attr("width", 15)
-      .attr("height", 15)
-      .attr("fill", primaryColor);
-
-    legend.append("text")
-      .attr("x", 120)
-      .attr("y", 12)
-      .text("MDs")
-      .style("font-size", axisNumbersFontSize);
+    // Name each axis over its own numbers, which makes the legend
+    // The name wears the colour of its line, so nothing has to be matched across the chart
+    // The numbers are measured so the name sits centred on them, whatever their width
+    // Only the texts are measured: the ticks are kept as lines of no length at the axis itself,
+    // and they would pull the centre of the whole group towards the chart
+    const numbersCentre = (group, offset) => {
+      const boxes = group.selectAll("text").nodes().map(node => node.getBBox());
+      const from = d3.min(boxes, box => box.x);
+      const to = d3.max(boxes, box => box.x + box.width);
+      return offset + (from + to) / 2;
+    };
+    [
+      { text: 'Projects', colour: projectsColor, x: numbersCentre(y1AxisGroup, 0) },
+      { text: 'MDs', colour: mdsColor, x: numbersCentre(y2AxisGroup, innerWidth) },
+    ].forEach(({ text, colour, x: labelX }) => {
+      svg.append("text")
+        .attr("x", labelX)
+        .attr("y", -22)
+        .style("text-anchor", "middle")
+        .style("fill", colour)
+        .style("font-size", axisLabelsFontSize)
+        .style("font-weight", 600)
+        .text(text);
+    });
 
     // The tooltip goes away with this drawing of the chart
     return tooltip.remove;
-  }, [data, dimensions, primaryColor, secondaryColor]);
+  }, [data, dimensions, mdsColor, projectsColor]);
 
   return (
     <div ref={containerRef} className={className} style={{ width: '100%', height: '100%' }}>
