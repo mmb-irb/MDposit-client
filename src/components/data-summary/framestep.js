@@ -686,8 +686,9 @@ const FramestepPlot = ({ jsonUrl, onPoints }) => {
     const theme = useTheme();
     const mainColor = theme.palette.primary.main;
     // The points are drawn with the dark colour, which in dark mode would vanish against the background
-    const { mode } = useColorScheme();
-    const darkColor = mode === 'dark' ? theme.palette.primary.light : theme.palette.primary.dark;
+    const { colorScheme } = useColorScheme();
+    const isDark = colorScheme === 'dark';
+    const darkColor = isDark ? theme.palette.primary.light : theme.palette.primary.dark;
 
     // Track the container width, which sets the size of the plots
     useEffect(() => {
@@ -730,7 +731,7 @@ const FramestepPlot = ({ jsonUrl, onPoints }) => {
             const ctx = canvasRef.current.getContext('2d');
             if (ctx) ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
         }
-    }, [points, layout, mainColor, darkColor, mode]);
+    }, [points, layout, mainColor, darkColor, isDark]);
 
     // Old APIs have no framestep endpoint so we just return and empty component
     if (error) {

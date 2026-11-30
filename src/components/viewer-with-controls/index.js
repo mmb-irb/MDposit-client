@@ -439,20 +439,21 @@ const ViewerWithControls = forwardRef(
     const [showBox, toggleShowBox] = useToggleState(false);
     // The viewer background follows the colour scheme of the page (dark mode) when this changes
     // Otherwise it starts with the background the user chose last, or the one matching the scheme
-    const { mode } = useColorScheme();
+    const { colorScheme } = useColorScheme();
+    const isDark = colorScheme === 'dark';
     const [darkBackground, toggleDarkBackground] = useToggleState(
-      useMemo(() => get('dark-background', mode === 'dark'), []), // eslint-disable-line react-hooks/exhaustive-deps
+      useMemo(() => get('dark-background', isDark), []), // eslint-disable-line react-hooks/exhaustive-deps
     );
     useEffect(() => {
       if (onDarkBackgroundChange) onDarkBackgroundChange(darkBackground);
     }, [darkBackground, onDarkBackgroundChange]);
-    const previousMode = useRef(mode);
+    const previousIsDark = useRef(isDark);
     useEffect(() => {
-      if (previousMode.current === mode) return;
-      previousMode.current = mode;
-      toggleDarkBackground(mode === 'dark');
-      setAsync('dark-background', mode === 'dark');
-    }, [mode, toggleDarkBackground]);
+      if (previousIsDark.current === isDark) return;
+      previousIsDark.current = isDark;
+      toggleDarkBackground(isDark);
+      setAsync('dark-background', isDark);
+    }, [isDark, toggleDarkBackground]);
     const [perspective, togglePerspective] = useToggleState(
       useMemo(() => get('perspective', false), []),
     );

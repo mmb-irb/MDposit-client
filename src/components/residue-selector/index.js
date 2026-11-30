@@ -69,9 +69,10 @@ const ResidueSelector = ({
   className,
 }) => {
   // Without a given color plan, use the default one of the current color scheme
-  const { mode } = useColorScheme();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const colorPlan = colorPlanProp === undefined
-    ? (mode === 'dark' ? darkDefaultColorPlan : defaultColorPlan)
+    ? (isDark ? darkDefaultColorPlan : defaultColorPlan)
     : colorPlanProp;
   // Get the current project data
   const { topology: topologyManager } = useContext(ProjectCtx);

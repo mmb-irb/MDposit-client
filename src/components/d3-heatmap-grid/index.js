@@ -53,8 +53,8 @@ const D3HeatmapGrid = memo(
     addBorder = true, // Add a border to each cell
   }) => {
     // In dark mode the scale colours are darkened
-    const { mode } = useColorScheme();
-    const isDark = mode === 'dark';
+    const { colorScheme } = useColorScheme();
+    const isDark = colorScheme === 'dark';
     if (!data)
       throw new Error(
         `Data is missing. Data is mandatory for the heatmap representation`,

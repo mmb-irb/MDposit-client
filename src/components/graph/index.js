@@ -172,10 +172,11 @@ const Graph = forwardRef(({
   const ink = INK;
   const inkOf = inkColor;
   // The canvas can not read CSS variables, so it is redrawn with the resolved colours when the mode changes
-  const { mode } = useColorScheme();
-  // The draw function is made only once, so it reads the mode through a reference
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+  // The draw function is made only once, so it reads the scheme through a reference
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   // Get each dataset
   const { yEntries, yKeys } = useMemo(() => {
@@ -751,7 +752,7 @@ const Graph = forwardRef(({
               // If the color is white (i.e. it is an hydrogen) then paint it slightly grey
               // The background is white so a white rectangle would be not visible
               canvasContext.fillStyle =
-                atomColor === 'white' && modeRef.current !== 'dark' ? '#eeeeee' : atomColor;
+                atomColor === 'white' && !isDarkRef.current ? '#eeeeee' : atomColor;
             }
             // Draw a vertical error bar, centered in the dash/dot, using the same color
             if (errorBars) {
@@ -1132,7 +1133,7 @@ const Graph = forwardRef(({
     xTooltip,
     areaStdDev,
     yPadding,
-    mode
+    isDark
   ]);
 
   // Handle when weights change apart, since they must be normalized

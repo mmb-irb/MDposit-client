@@ -15,10 +15,8 @@ const TimelineChart = ({ data, className }) => {
   // Get the provided theme
   const theme = useTheme();
   // The dark colour would be dim against the dark mode background
-  // Without a mode chosen by the user the mode is 'system', and then it is systemMode which
-  // says whether the browser/OS asked for the dark scheme
-  const { mode, systemMode } = useColorScheme();
-  const isDark = (mode === 'system' ? systemMode : mode) === 'dark';
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const projectsColor = isDark ? theme.palette.primary.light : theme.palette.primary.dark;
   // The MDs line takes the text colour rather than another colour of the host palette
   // Two colours of a same palette may be two shades of a same hue (e.g. two indigos here, two

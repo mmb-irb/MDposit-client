@@ -63,7 +63,8 @@ const Projections = ({
 
   const [switched, toggleSwitched] = useToggleState(false);
   // Redraw the canvas when the colour scheme changes, since it is painted with resolved colours
-  const { mode } = useColorScheme();
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
 
   // Count the number of coordinates
   const coordinatesCount = useMemo(() => 
@@ -441,7 +442,7 @@ const Projections = ({
       await schedule(100);
       delaunayDiagramRef.current = Delaunay.from(zipped);
     })();
-  }, [projectionsData, coordinatesCount, projections, framestep, switched, mode]);
+  }, [projectionsData, coordinatesCount, projections, framestep, switched, isDark]);
 
   return (
     <>

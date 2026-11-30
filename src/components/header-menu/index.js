@@ -55,8 +55,8 @@ const HeaderMenu = () => {
     // Get the provided theme
     const theme = useTheme();
     // Get the colour scheme (light or dark), which MUI keeps in the local storage
-    const { mode, setMode } = useColorScheme();
-    const isDark = mode === 'dark';
+    const { colorScheme, setMode } = useColorScheme();
+    const isDark = colorScheme === 'dark';
     // Set some style-related values
     const primaryColor = 'var(--header-light)';
     const secondaryColor = 'var(--header-dark)';
