@@ -34,10 +34,6 @@ const getMargin = (hasXAxisLabel, hasYAxisLabel) => ({
 
 // Axis numbers are shortened: 1k, 2.5k, 1M
 const formatAxisNumber = format('~s');
-// How round the top of a column is
-const COLUMN_RADIUS = 4;
-// Every histogram in the page clips its columns with a path of its own
-let clipPathCount = 0;
 
 // Set the size of the axis numbers
 const axisNumbersFontSize = "12px";
@@ -88,10 +84,7 @@ const Histogram = forwardRef(({
     const y = scaleLinear();
     const yGrid = graph.append("g").attr("class", style.grid);
     const yAxis = graph.append("g");
-    // Columns are clipped at the baseline, which hides the rounding of their bottom
-    const clipPathId = `histogram-columns-${++clipPathCount}`;
-    const clipPath = graph.append("clipPath").attr("id", clipPathId).append("rect");
-    const columnsGroup = graph.append("g").attr("clip-path", `url(#${clipPathId})`);
+    const columnsGroup = graph.append("g");
 
     // Tell what a column holds beside the mouse
     const tooltip = createChartTooltip();
@@ -340,17 +333,14 @@ const Histogram = forwardRef(({
       yAxisLabel.attr("x", yAxisLabelMargin).attr("y", margin.top + actualHeight / 2)
         .attr("transform", `rotate(-90, ${yAxisLabelMargin}, ${margin.top + actualHeight / 2})`);
 
-      // Place the columns: 2px apart, rounded at the top, and at least 2px tall unless empty
-      clipPath.attr("x", margin.left).attr("y", 0).attr("width", actualWidth).attr("height", baseline);
+      // Place the columns: 2px apart and at least 2px tall unless empty
       const columnTop = d => Math.min(y(d.length), baseline - 2);
       const columnWidth = d => Math.max(1, x(d.x1) - x(d.x0) - 2);
       columns
         .attr("x", d => x(d.x0) + 1)
         .attr("width", columnWidth)
-        .attr("rx", d => Math.min(COLUMN_RADIUS, columnWidth(d) / 2))
         .attr("y", d => d.length ? columnTop(d) : baseline)
-        // The rounded bottom stays below the baseline, out of the clip path
-        .attr("height", d => d.length ? baseline - columnTop(d) + COLUMN_RADIUS : 0);
+        .attr("height", d => d.length ? baseline - columnTop(d) : 0);
     };
 
     // Redraw when either the window or the graph's own container is resized.
