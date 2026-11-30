@@ -88,6 +88,18 @@ describe('useAPI errors', () => {
     expect(secondVisit.result.current).toMatchObject({ loading: false, payload: 'recovered', error: null });
   });
 
+  // The browser rejects a request it gives up on with a DOMException, whose 'message' is a getter
+  // with no setter. Assigning it throws, and the throw happens inside the promise of the request,
+  // so nothing settles it and whatever waits for the response waits for ever
+  it('reports an error whose message cannot be assigned', async () => {
+    const url = newUrl();
+    const { result } = renderHook(() => useAPI(url));
+    await fail(requests[0], new DOMException('The operation was aborted.', 'AbortError'));
+    expect(result.current.loading).toBe(false);
+    expect(result.current.error).toBeTruthy();
+    expect(result.current.error.message).toBe('The operation was aborted.');
+  });
+
   it('keeps a 404 so it is not requested again by every component', async () => {
     // e.g. mem-map answers 404 for every system without a membrane
     const url = newUrl();

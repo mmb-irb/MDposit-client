@@ -18,3 +18,18 @@ export const isFromApi = headers => {
   const value = typeof headers.get === 'function' ? headers.get(API_HEADER) : headers[API_HEADER];
   return Boolean(value);
 };
+
+// Set the message of an error, whatever kind of error it is
+// Errors coming from the browser rather than from our own code may be DOMExceptions (e.g. the
+// AbortError of a request given up on), whose 'message' is a getter with no setter: assigning it
+// throws a TypeError in a module, which is strict code, and the throw is swallowed by the promise
+// the assignment was made in, so the request is never settled and whatever waits for it waits for
+// ever. Defining the message as a property of the error itself works in every case
+export const setErrorMessage = (error, message) => {
+  Object.defineProperty(error, 'message', {
+    value: message,
+    writable: true,
+    enumerable: false,
+    configurable: true,
+  });
+};
