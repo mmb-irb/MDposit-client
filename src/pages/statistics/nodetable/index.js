@@ -9,6 +9,7 @@ import Loading from 'src/components/loading'; // Displays an animated "loading" 
 
 // Hooks
 import useBatchAPI from 'src/hooks/use-batch-api';
+import { NODE_REQUEST_TIMEOUT } from 'src/components/data-summary';
 
 // Get the map
 import map from '../nodemap/map.json';
@@ -55,7 +56,7 @@ const renderStatusSymbol = status => {
 
 // Set a table displaying all avilable nodes and their status and response time
 // Note that this component will only work with the global API
-const NodeTable = ({ nodeData }) => {
+const NodeTable = ({ nodeData, nodeStats = [] }) => {
   
     // If this is the global client then ping all nodes to check the response time
     // Note that this ping confrms the API is working, but the database may still not responding
@@ -63,15 +64,12 @@ const NodeTable = ({ nodeData }) => {
         if (!nodeData) return [];
         return nodeData.map(node => node.api_url);
     }, [nodeData]);
-    const pingResponses = useBatchAPI(pingUrls);
+    // A node which hangs would hold its request for as long as the browser allows otherwise
+    const pingResponses = useBatchAPI(pingUrls, 'arraybuffer', NODE_REQUEST_TIMEOUT);
 
-    // Also ask every node about a summary of their stats
-    // Note that the stats confirm that the database is working
-    const statUrls = useMemo(() => {
-        if (!nodeData) return [];
-        return nodeData.map(node => node.api_url + 'rest/current/stats');
-    }, [nodeData]);
-    const statResponses = useBatchAPI(statUrls);
+    // The stats of every node say that the database is working, and they are also what the data
+    // summary adds up, so they are asked for once by the page and shared with this table
+    const statResponses = nodeStats;
   
     // Set the table to be displayed including ping response times
     if (!pingResponses || pingResponses.length === 0) return;
@@ -96,8 +94,7 @@ const NodeTable = ({ nodeData }) => {
         const responseTime = ping && ping.time ? `${ping.time}ms` : '...';
         // Get the data size
         const stats = statResponses.find(response => response.url?.startsWith(node.api_url));
-        const statsText = stats && stats.payload && new TextDecoder().decode(stats.payload);
-        const statsData = statsText && JSON.parse(statsText);
+        const statsData = stats && stats.payload;
         const dataSize = (stats && stats.loading && <Loading size={25}/>)
             || (statsData && statsData.dataSizeInTB)
             || (stats && stats.error && '-');

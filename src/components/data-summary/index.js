@@ -37,7 +37,14 @@ const CONSTANTS_HIDDEN_FIELDS = new Set([
 
 import style from './style.module.css';
 
-const FEDERATED_STATS_TIMEOUT = 15000;
+// How long a request to another node may take before it is given up as unanswered
+// Every one of them costs a preflight too, and a node which hangs would hold a request for as
+// long as the browser lets it: one of them was seen holding on for 30 seconds
+export const NODE_REQUEST_TIMEOUT = 15000;
+
+// Same-origin requests are given a longer one, but never none: without it a stalled request
+// leaves its card loading for ever instead of saying that the data is not available
+const API_TIMEOUT = 30000;
 
 const formatFieldValue = value => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -120,7 +127,7 @@ export function findFieldByTitleOrLabel(queryFields, searchValue) {
  *   When omitted the global summary is shown.
  * @param {string} [title='Data summary'] - Section heading text.
  */
-const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData = null }) => {
+const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData = null, nodeStats = [] }) => {
     // Get the provided theme
     const theme = useTheme();
     const primaryColor = theme.palette.primary.main;
@@ -136,14 +143,14 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
     // Use the API to get the summary
     const summaryQueryParam = filtersQuery ? `?${filtersQuery}` : '';
     const summaryUrl = `${BASE_PATH_PROJECTS}/summary${summaryQueryParam}`;
-    const { payload: summaryPayload, error: summaryError, loading: summaryLoading } = useAPI(summaryUrl, { name: 'summary', cacheOn: true });
+    const { payload: summaryPayload, error: summaryError, loading: summaryLoading } = useAPI(summaryUrl, { name: 'summary', cacheOn: true }, API_TIMEOUT);
     // Use the API to get the options
     // Reuse return query logic from custom-search
     const availableFields = HOST_CONFIG.availableFields;
     const queryFields = HOST_CONFIG.queryFields;
     const returnQuery = buildReturnQuery(availableFields);
     const optionsUrl = `${BASE_PATH_PROJECTS}/options?${queryPrefix}${returnQuery}&countMds=true`;
-    const { payload: optionsPayload, error: optionsError } = useAPI(optionsUrl, { name: 'browse', cacheOn: true });
+    const { payload: optionsPayload, error: optionsError } = useAPI(optionsUrl, { name: 'browse', cacheOn: true }, API_TIMEOUT);
 
     // State for selected options field for pie chart
     const [selectedOptionsField, setSelectedOptionsField] = useState(null);
@@ -217,7 +224,7 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
     }, [variableOptionsFields]);
     // Use the API to get the real data size from the stats endpoint
     const statsUrl = !isGlobalSummary ? `${BASE_VERSIONED_PATH}/stats${summaryQueryParam}` : null;
-    const { payload: statsPayload, error: statsError } = useAPI(statsUrl, { name: 'stats', cacheOn: true });
+    const { payload: statsPayload, error: statsError } = useAPI(statsUrl, { name: 'stats', cacheOn: true }, API_TIMEOUT);
 
     const nodeNameMap = useMemo(() => {
         if (!Array.isArray(nodeData)) return {};
@@ -243,7 +250,8 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
         [federatedNodeUrls],
     );
 
-    const batchStatsResponses = useBatchAPI(federatedStatsUrls, 'json', FEDERATED_STATS_TIMEOUT);
+    // The stats of every node are asked for by the page, which shares them with the node table
+    const batchStatsResponses = nodeStats;
 
     // The global API may not expose /projects/summary. Query the federated nodes
     // as a fallback so the summary can still show the data that is available.
@@ -251,7 +259,7 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
         return federatedNodeUrls.map(apiUrl => `${apiUrl}rest/current/projects/summary`);
     }, [federatedNodeUrls]);
 
-    const batchSummaryResponses = useBatchAPI(federatedSummaryUrls, 'json', FEDERATED_STATS_TIMEOUT);
+    const batchSummaryResponses = useBatchAPI(federatedSummaryUrls, 'json', NODE_REQUEST_TIMEOUT);
 
     const { displaySummaryPayload, summaryCoverage, summaryPending } = useMemo(() => {
         if (!isGlobalSummary || summaryPayload)
@@ -308,7 +316,7 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
 
     // Use the API to get the project growth data (global only — not meaningful for subsets)
     const growthUrl = !internalFilters ? `${BASE_PATH_PROJECTS}/summary/growth` : null;
-    const { payload: growthPayload, error: growthError } = useAPI(growthUrl, { name: 'growth', cacheOn: true });
+    const { payload: growthPayload, error: growthError } = useAPI(growthUrl, { name: 'growth', cacheOn: true }, API_TIMEOUT);
     // Use the API datapoint for the FrameStep plot
     const framestepUrl = `${BASE_PATH_PROJECTS}/summary/framestep${summaryQueryParam}`;
 
@@ -369,7 +377,7 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
 
     // Use the API to get the snapshots options
     const snapshotsUrl = `${BASE_PATH_PROJECTS}/options?${queryPrefix}${buildReturn(['mds.frames'])}`;
-    const { payload: snapshotsPayload, error: snapshotsError } = useAPI(snapshotsUrl);
+    const { payload: snapshotsPayload, error: snapshotsError } = useAPI(snapshotsUrl, {}, API_TIMEOUT);
 
     // Build the snapshots component
     // If snapshots data is not yet downloaded then show an empty plot
@@ -378,11 +386,11 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
 
     // Use the API to get the atoms options
     const atomsUrl = `${BASE_PATH_PROJECTS}/options?${queryPrefix}${buildReturn(['metadata.SYSTATS'])}`;
-    const { payload: atomsPayload, error: atomsError } = useAPI(atomsUrl);
+    const { payload: atomsPayload, error: atomsError } = useAPI(atomsUrl, {}, API_TIMEOUT);
 
     // Use the API to get the number of MDs per project
     const mdCountUrl = `${BASE_PATH_PROJECTS}/options?${queryPrefix}${buildReturn(['mdcount'])}`;
-    const { payload: mdCountPayload, error: mdCountError } = useAPI(mdCountUrl);
+    const { payload: mdCountPayload, error: mdCountError } = useAPI(mdCountUrl, {}, API_TIMEOUT);
 
     const framesBinCount = Object.keys(frameCounts).length;
     const atomsBinCount = Object.keys(atomsPayload?.["metadata.SYSTATS"] ?? {}).length;
