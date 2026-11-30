@@ -46,6 +46,58 @@ const formatNodeDisplayName = (nodeAlias, nodeNameMap) => nodeNameMap[nodeAlias]
 // What a histogram column counts, e.g. "1 project" or "3,481 projects"
 const countProjects = count => `${count.toLocaleString()} project${count === 1 ? '' : 's'}`;
 
+/**
+ * Add up the summaries of every federated node into a single global summary.
+ *
+ * This is a fallback for when the global API does not answer with a summary of its own, so it
+ * must not be displayed while there is still a chance of getting the global summary or a node
+ * summary. Otherwise the card would show a partial sum as if it was the total, and since the
+ * slowest nodes to answer are usually the largest ones (e.g. Cineca), the numbers displayed
+ * meanwhile would be missing most of the data.
+ *
+ * @param {object[]} responses - The useBatchAPI responses for the node summary URLs
+ * @param {string[]} urls - The node summary URLs the responses must match
+ * @returns {{ displaySummaryPayload: object|null, summaryCoverage: object|null, summaryPending: boolean }}
+ */
+export const sumFederatedSummaries = (responses, urls) => {
+    const blank = { displaySummaryPayload: null, summaryCoverage: null, summaryPending: false };
+    // Keep only the responses belonging to the current URLs
+    // Note that useBatchAPI reuses responses for URLs which were already requested
+    const currentResponses = responses.filter(response => urls.includes(response.url));
+    // Wait until every node has answered, so we never add up a partial sum
+    // An empty list of URLs means the list of nodes has not arrived yet, so we also wait
+    const isLoading = urls.length === 0
+        || currentResponses.length !== urls.length
+        || currentResponses.some(response => response.loading);
+    if (isLoading) return { ...blank, summaryPending: true };
+
+    const successfulPayloads = currentResponses
+        .filter(response => !response.error && response.payload)
+        .map(response => response.payload);
+    if (successfulPayloads.length === 0) return blank;
+
+    const sumField = field => successfulPayloads.reduce((total, payload) => {
+        const value = Number(payload?.[field]);
+        return total + (Number.isFinite(value) ? value : 0);
+    }, 0);
+
+    return {
+        displaySummaryPayload: {
+            projectsCount: sumField('projectsCount'),
+            mdCount: sumField('mdCount'),
+            totalTime: sumField('totalTime'),
+            totalFrames: sumField('totalFrames'),
+            totalFiles: sumField('totalFiles'),
+            totalAnalyses: sumField('totalAnalyses'),
+        },
+        summaryCoverage: {
+            available: successfulPayloads.length,
+            total: urls.length,
+        },
+        summaryPending: false,
+    };
+};
+
 // Utility to search for a field by title (name) or label (path) in queryFields
 export function findFieldByTitleOrLabel(queryFields, searchValue) {
     for (const [categoryName, category] of Object.entries(queryFields)) {
@@ -84,7 +136,7 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
     // Use the API to get the summary
     const summaryQueryParam = filtersQuery ? `?${filtersQuery}` : '';
     const summaryUrl = `${BASE_PATH_PROJECTS}/summary${summaryQueryParam}`;
-    const { payload: summaryPayload, error: summaryError } = useAPI(summaryUrl, { name: 'summary', cacheOn: true });
+    const { payload: summaryPayload, error: summaryError, loading: summaryLoading } = useAPI(summaryUrl, { name: 'summary', cacheOn: true });
     // Use the API to get the options
     // Reuse return query logic from custom-search
     const availableFields = HOST_CONFIG.availableFields;
@@ -201,39 +253,14 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
 
     const batchSummaryResponses = useBatchAPI(federatedSummaryUrls, 'json', FEDERATED_STATS_TIMEOUT);
 
-    const { displaySummaryPayload, summaryCoverage } = useMemo(() => {
+    const { displaySummaryPayload, summaryCoverage, summaryPending } = useMemo(() => {
         if (!isGlobalSummary || summaryPayload)
-            return { displaySummaryPayload: summaryPayload, summaryCoverage: null };
-
-        const currentBatchSummaryResponses = batchSummaryResponses
-            .filter(response => federatedSummaryUrls.includes(response.url));
-        const successfulPayloads = currentBatchSummaryResponses
-            .filter(response => !response.loading && !response.error && response.payload)
-            .map(response => response.payload);
-
-        if (successfulPayloads.length === 0)
-            return { displaySummaryPayload: null, summaryCoverage: null };
-
-        const sumField = field => successfulPayloads.reduce((total, payload) => {
-            const value = Number(payload?.[field]);
-            return total + (Number.isFinite(value) ? value : 0);
-        }, 0);
-
-        return {
-            displaySummaryPayload: {
-                projectsCount: sumField('projectsCount'),
-                mdCount: sumField('mdCount'),
-                totalTime: sumField('totalTime'),
-                totalFrames: sumField('totalFrames'),
-                totalFiles: sumField('totalFiles'),
-                totalAnalyses: sumField('totalAnalyses'),
-            },
-            summaryCoverage: {
-                available: successfulPayloads.length,
-                total: federatedSummaryUrls.length,
-            },
-        };
-    }, [isGlobalSummary, summaryPayload, federatedSummaryUrls, batchSummaryResponses]);
+            return { displaySummaryPayload: summaryPayload, summaryCoverage: null, summaryPending: false };
+        // Do not fall back to the nodes while the global summary may still arrive
+        if (summaryLoading)
+            return { displaySummaryPayload: null, summaryCoverage: null, summaryPending: true };
+        return sumFederatedSummaries(batchSummaryResponses, federatedSummaryUrls);
+    }, [isGlobalSummary, summaryPayload, summaryLoading, federatedSummaryUrls, batchSummaryResponses]);
 
     const { bsPayload, bsError, bsLoading } = useMemo(() => {
         if (!isGlobalSummary)
@@ -406,7 +433,9 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
         if (bsError) return 'Unavailable';
         return 'Loading...';
     }, [isGlobalSummary, nodeData, statsPayload, statsError, bsPayload, bsLoading, bsError]);
-    const summaryUnavailableValue = summaryError ? 'Unavailable' : 'Loading...';
+    // When the global summary fails we may still get the numbers by adding up the nodes,
+    // so we keep saying 'Loading...' while they are being asked
+    const summaryUnavailableValue = summaryError && !summaryPending ? 'Unavailable' : 'Loading...';
     const dataSizeTooltip = (<>
         This size accounts only for the processed files stored in the database.
         <br />
