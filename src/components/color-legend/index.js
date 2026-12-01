@@ -1,12 +1,15 @@
 import React, { useMemo } from 'react';
 
 import { CardContent } from '@mui/material';
+import { useColorScheme } from '@mui/material/styles';
+import { scaleLinear } from 'd3';
 
 import style from './style.module.css';
 
-import D3HeatmapGrid from '../d3-heatmap-grid';
+import { darkenColor } from '../d3-heatmap-grid';
 
-// Display a color legend using the d3 heatmap
+// Display a color scale as a smooth gradient with round values along it
+// Colors are spread evenly from the minimum to the maximum value, as the heatmaps and residue colors do
 const ColorLegend = ({
   // Title to be rendered over the legend
   title = '',
@@ -14,47 +17,33 @@ const ColorLegend = ({
   maxValue = 1,
   minValue = 0,
   // Colors to represent the values range from lower to higher (e.g. ['red', 'white', 'blue'])
-  colorPlan,
-  // Number of cells in the legend heatmap (i.e. how many times we split the color bar)
-  splits = 19,
-  // Set if the color bar must be veritcal
+  colorPlan = ['red', 'white', 'blue'],
+  // Set if the color bar must be vertical
   vertical = false,
+  // Set if the maximum goes first (top or left) instead of the minimum
   flip = false,
   // Allow to force a custom className from the parent component
   className,
 }) => {
-  // Create a fake 'data' object for the heatmap
-  const { legendData, legendLabels } = useMemo(() => {
-    // Set the legend, which is another heatmap
-    // Make labels for different value regions
-    const values = [];
-    // If the minimum and maximum are the same then there is only one label to show
-    if (minValue === maxValue) values.push(minValue);
-    // Otherwise make the different regions
-    // WARNING: If we have same minimum and maximum values then the logic below will enter in an infinite loop
-    else for (let i = minValue; i <= maxValue; i += (maxValue - minValue) / splits)
-      values.push(i);
+  // In dark mode the colors are darkened, as in the heatmaps
+  const { colorScheme } = useColorScheme();
+  const colors = colorScheme === 'dark' ? colorPlan.map(darkenColor) : colorPlan;
 
-    // Round all values
-    let legendLabels = values.map(val => Math.round(val));
-    // If there is more than 1 label then the make sure all of them are unique
-    // WARNING: If we have a single label  the logic below will enter in an infinite loop
-    if (legendLabels.length > 1)
-      // If there are repeated labels then we round to the next 10 fold lower scale until there are no more duplicates
-      for (let decimal = 1; new Set(legendLabels).size < legendLabels.length; decimal++) {
-        legendLabels = values.map(val => Math.round(val * 10 ** decimal) / 10 ** decimal);
-      }
+  // Get round values along the scale, with their position from the start of the bar in percent
+  const ticks = useMemo(() => {
+    const scale = scaleLinear().domain([minValue, maxValue]).range([0, 100]);
+    // There is room for fewer values along a vertical bar
+    const count = vertical ? 6 : 10;
+    const format = scale.tickFormat(count);
+    return scale.ticks(count).map(value => ({
+      label: format(value),
+      position: flip ? 100 - scale(value) : scale(value),
+    }));
+  }, [minValue, maxValue, vertical, flip]);
 
-    // Data must be an array inside an array
-    const legendData = vertical ? values.map(v => [v]) : [values];
-    if (flip) {
-      // Flip the legend data array
-      legendData.reverse();
-      legendLabels.reverse();
-    }
-
-    return { legendData, legendLabels };
-  }, [maxValue, minValue, splits, vertical]);
+  const direction = vertical ? (flip ? 'to top' : 'to bottom') : (flip ? 'to left' : 'to right');
+  // Vertical labels go next to the bar, so their column must be as wide as the longest one
+  const labelsWidth = Math.max(0, ...ticks.map(tick => tick.label.length));
 
   // Render
   return (
@@ -64,16 +53,26 @@ const ColorLegend = ({
       }
     >
       {title}
-      <D3HeatmapGrid
-        data={legendData}
-        xAxisValues={vertical ? [''] : legendLabels}
-        yAxisValues={vertical ? legendLabels : ['']}
-        colorPlan={colorPlan}
-        flippedXAxisValues={false}
-        className={
-          vertical ? style['heatmap-vertical'] : style['heatmap-horizontal']
-        }
-      />
+      <div className={vertical ? style['scale-vertical'] : style['scale-horizontal']}>
+        <div
+          className={style.ticks}
+          style={vertical ? { width: `calc(${labelsWidth}ch + 8px)` } : undefined}
+        >
+          {ticks.map(({ label, position }) => (
+            <span
+              key={label}
+              className={style.tick}
+              style={{ [vertical ? 'top' : 'left']: `${position}%` }}
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+        <div
+          className={style.bar}
+          style={{ background: `linear-gradient(${direction}, ${colors.join(', ')})` }}
+        />
+      </div>
     </CardContent>
   );
 };

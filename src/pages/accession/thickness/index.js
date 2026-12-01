@@ -24,7 +24,7 @@ import style from './style.module.css';
 import ColorLegend from '../../../components/color-legend';
 import { ColormakerRegistry } from 'ngl';
 import ink from '../../../utils/ink';
-import { getFrameDistortion, getDistortionColor } from '../../../utils/membrane-distortion';
+import { getFrameDistortion, getDistortionColor, FULL_COLOR_STDS } from '../../../utils/membrane-distortion';
 
 
 const Graph = lazy(() =>
@@ -308,8 +308,8 @@ const Thickness = () => {
             <Card className={style.legend_container}>
                 <ColorLegend
                     title={'Distortion (Å)'}
-                    minValue={-thicknessData.Membrane.mean_stddev}
-                    maxValue={thicknessData.Membrane.mean_stddev}
+                    minValue={-FULL_COLOR_STDS * thicknessData.Membrane.mean_stddev}
+                    maxValue={FULL_COLOR_STDS * thicknessData.Membrane.mean_stddev}
                     colorPlan={['red', 'white', 'blue']}
                     vertical={true}
                     className={style.legend}

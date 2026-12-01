@@ -2,7 +2,7 @@
 // Headgroups farther from the midplane than the mean of their leaflet are thickening and closer ones are thinning
 
 // Colors fade from white at the mean of the leaflet to full color at 3 standard deviations of the thickness
-const STD_FACTOR = 3;
+export const FULL_COLOR_STDS = 3;
 
 // Get the values the distortion depends on in a frame of the thickness analysis
 // The standard deviation is the mean of every frame, so colors mean the same in every frame
@@ -11,7 +11,7 @@ export const getFrameDistortion = (data, frame, meanStd) => ({
   // Mean distances of the leaflets to the midplane
   top: data.mean_positive[frame],
   bottom: -data.mean_negative[frame],
-  range: STD_FACTOR * meanStd,
+  range: FULL_COLOR_STDS * meanStd,
 });
 
 // Get the color of a headgroup at a height (Z) in a frame: blue when thickening and red when thinning

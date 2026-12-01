@@ -8,13 +8,80 @@
   flex-direction: column;
 }
 
-.heatmap-horizontal {
+/* The scale takes the room left by the title, with some margin for the labels at both ends */
+.scale-horizontal {
   flex: 1;
-  height: 60px;
+  display: flex;
+  /* The labels go under the bar */
+  flex-direction: column-reverse;
+  justify-content: center;
+  margin: 0 1em;
 }
 
-.heatmap-vertical {
-  display: flex;
+.scale-vertical {
   flex: 1;
-  width: 60px;
+  min-height: 0;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  margin: 0.8em 0;
+}
+
+.scale-horizontal .bar {
+  height: 24px;
+}
+
+.scale-vertical .bar {
+  width: 24px;
+}
+
+/* As the axes of the d3 charts */
+.ticks {
+  position: relative;
+  font: 10px sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.scale-horizontal .ticks {
+  height: 18px;
+}
+
+.tick {
+  position: absolute;
+}
+
+/* Every label has a small mark pointing to its place in the bar */
+.tick::after {
+  content: '';
+  position: absolute;
+  border-color: currentColor;
+  border-style: solid;
+  border-width: 0;
+}
+
+.scale-horizontal .tick {
+  top: 0;
+  padding-top: 6px;
+  transform: translateX(-50%);
+}
+
+.scale-horizontal .tick::after {
+  top: 0;
+  left: 50%;
+  height: 4px;
+  border-left-width: 1px;
+}
+
+.scale-vertical .tick {
+  right: 0;
+  padding-right: 6px;
+  transform: translateY(-50%);
+}
+
+.scale-vertical .tick::after {
+  right: 0;
+  top: 50%;
+  width: 4px;
+  border-top-width: 1px;
 }

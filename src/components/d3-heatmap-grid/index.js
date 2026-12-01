@@ -17,7 +17,7 @@ const DARK_COLORS = {
   grey: '#505050',
   gray: '#505050',
 };
-const darkenColor = color => DARK_COLORS[color] || color;
+export const darkenColor = color => DARK_COLORS[color] || color;
 
 // According to d3 documentation
 const defaultD3font = 'normal 10px sans-serif';
