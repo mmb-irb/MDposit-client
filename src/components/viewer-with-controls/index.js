@@ -257,8 +257,10 @@ const ViewerWithControls = forwardRef(
       // NGL selection of atoms to center the trajectory around, every frame
       centering = null,
       // Set if the user may switch to the MolStar viewer
-      // Pages opt out when MolStar lacks something they need (e.g. thickness)
+      // Pages opt out when MolStar lacks something they need
       allowMolstar = true,
+      // Content to float over the viewer, above the progress bar (e.g. a color legend), also in fullscreen
+      children,
       // The rest of properties paased to the NGLViewer
       ...props
     },
@@ -799,6 +801,7 @@ const ViewerWithControls = forwardRef(
               }
               style={{ border: 'none', boxShadow: 'none' }}
             >
+              {children}
               {/* Gate the mount on the topology only when the reduced membrane view is on by default (see */}
               {/* waitForTopology). topology is a getter running useAPI hooks, so it starts undefined and settles */}
               {/* later; mounting before the reduced subset is known would start in 'full' mode then flip */}
