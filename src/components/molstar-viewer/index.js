@@ -51,6 +51,7 @@ import { nglSelectionToAtomIndices, needsNglSelection } from './ngl-selection';
 import { diffRepresentations, getRepresentationKey } from './representations-diff';
 import { getPartialSystem, toWholeAtomIndex, toPartialColorScheme, toPartialAtomGroups } from '../ngl-viewer/partial-system';
 import { nglSchemeToTheme, NglSchemeColorThemeProvider, isNglScheme } from './ngl-color-scheme';
+import { DistortionColorThemeProvider, getDistortionTheme } from './distortion-color';
 import AtomDescription from '../atom-description';
 import { getHoveredAtoms, getHoveredAtomPair } from './hovered-atoms';
 import { AtomPairsShape } from './atom-pairs';
@@ -568,6 +569,8 @@ const MolstarViewer = memo(
           molstarInstance.representation?.structure.themes.colorThemeRegistry.add(NglSchemeColorThemeProvider);
           // Color by element as the NGL viewer does
           molstarInstance.representation?.structure.themes.colorThemeRegistry.add(ElementColorThemeProvider);
+          // Color the membrane distortion of the thickness analysis
+          molstarInstance.representation?.structure.themes.colorThemeRegistry.add(DistortionColorThemeProvider);
           setMolstar(molstarInstance);
         };
         wrap();
@@ -630,9 +633,9 @@ const MolstarViewer = memo(
       }), [topologyManager, highlightTypes, selectedAtoms, selectedResidueIndices, snapRepresentations]);
 
       const needsNglStructure = useMemo(() => {
-        // NGL color schemes are calculated with NGL as well
-        if ((representations || []).some(representation =>
-          representation.customScheme || isNglScheme(representation.color))) return true;
+        // NGL color schemes are calculated with NGL as well, but for the distortion
+        if ((representations || []).some(representation => !getDistortionTheme(representation) &&
+          (representation.customScheme || isNglScheme(representation.color)))) return true;
         const selections = (representations || []).map(representation => representation.selection);
         if (focus) selections.push(focus.sele);
         selections.push(centering);
@@ -1193,7 +1196,8 @@ const MolstarViewer = memo(
                 nglStructure: sameTopology && type !== 'distance' && needsNglSelection(selection, subset)
                   ? nglStructure
                   : null,
-                colorTheme: getCustomColorTheme(representation, sameTopology) || nglColorToTheme(color),
+                colorTheme: getDistortionTheme(representation) ||
+                  getCustomColorTheme(representation, sameTopology) || nglColorToTheme(color),
               });
             }
             return snapshots;

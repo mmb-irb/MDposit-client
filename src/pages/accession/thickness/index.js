@@ -24,6 +24,7 @@ import style from './style.module.css';
 import ColorLegend from '../../../components/color-legend';
 import { ColormakerRegistry } from 'ngl';
 import ink from '../../../utils/ink';
+import { getFrameDistortion, getDistortionColor } from '../../../utils/membrane-distortion';
 
 
 const Graph = lazy(() =>
@@ -31,37 +32,9 @@ const Graph = lazy(() =>
 );
 const colors = ['green', 'blue', 'red'];
 // To see the available schemes log ColormakerRegistry.userSchemes or ColormakerRegistry.schemes
-const generateScheme = (frame, data, std1) => {
-    return ColormakerRegistry.addScheme(function (params) {
-        this.atomColor = function (atom) {
-            let midplane_z = data.midplane_z[frame];
-            let std = 3 * std1;
-            let zPos = atom.z - midplane_z;
-            let ratio, r, g, b, layerZ;
-            if (zPos > 0) { // top leaflet
-                layerZ = data.mean_positive[frame];
-            } else { // bottom leaflet
-                layerZ = -1 * data.mean_negative[frame];
-                zPos = -zPos;
-            }
-
-            if (zPos >= layerZ) { // thickening
-                ratio = (zPos - layerZ) / std;
-                ratio = Math.min(1, ratio);
-                r = Math.floor(255 * (1 - ratio));
-                g = Math.floor(255 * (1 - ratio));
-                b = 255;
-            } else { // thinning
-                ratio = -(zPos - layerZ) / std;
-                ratio = Math.min(1, ratio);
-                r = 255;
-                g = Math.floor(255 * (1 - ratio));
-                b = Math.floor(255 * (1 - ratio));
-            }
-            return (r << 16) + (g << 8) + b;
-        };
-    }, 'distorsion');
-};
+const generateScheme = distortion => ColormakerRegistry.addScheme(function () {
+    this.atomColor = atom => getDistortionColor(atom.z, distortion);
+}, 'distorsion');
 
 const useInViewOptions = { triggerOnce: true, rootMargin: '100px' };
 
@@ -92,12 +65,13 @@ const Thickness = () => {
     const defaultRepresentations = topology && topology.defaultRepresentations;
     // Define the representations to be displayed in the viewer
     const [representations, setRepresentations] = useState(null);
-    // Initialize an empty dictionary for the schemes
+    // Initialize an empty dictionary for the colors of every frame
     const schemes = useRef({});
-    // Function to get or generate a scheme for a specific frame
-    const getSchemeForFrame = (frame, data, std1) => {
+    // Get the color of the leaflets in a frame: an NGL scheme for the NGL viewer and its values for Mol*
+    const getFrameColoring = (frame, data, std1) => {
         if (!schemes.current[frame]) {
-            schemes.current[frame] = generateScheme(frame, data, std1);
+            const distortion = getFrameDistortion(data, frame, std1);
+            schemes.current[frame] = { color: generateScheme(distortion), distortion };
         }
         return schemes.current[frame];
     };
@@ -239,7 +213,7 @@ const Thickness = () => {
                 opacity: 1,
                 selection: '@' + bilayers.flatMap(bilayer => bilayer.polar_atoms.top).join(','),
                 other: { radius: 0.75 },
-                color: getSchemeForFrame(0, thicknessPayload.data, thicknessData.Membrane.mean_stddev),
+                ...getFrameColoring(0, thicknessPayload.data, thicknessData.Membrane.mean_stddev),
                 customScheme: 'distorsion',
             },
             {
@@ -248,7 +222,7 @@ const Thickness = () => {
                 opacity: 1,
                 selection: '@' + bilayers.flatMap(bilayer => bilayer.polar_atoms.bot).join(','),
                 other: { radius: 0.75 },
-                color: getSchemeForFrame(0, thicknessPayload.data, thicknessData.Membrane.mean_stddev),
+                ...getFrameColoring(0, thicknessPayload.data, thicknessData.Membrane.mean_stddev),
                 customScheme: 'distorsion',
             }]
             return [...keepRepresentations, ...distRepr];
@@ -275,7 +249,7 @@ const Thickness = () => {
         setRepresentations(previousRepresentations => {
             previousRepresentations.forEach(rep => {
                 if (rep.name.endsWith('leaflet'))
-                    rep.color = getSchemeForFrame(frame, thicknessPayload.data, thicknessData.Membrane.mean_stddev);
+                    Object.assign(rep, getFrameColoring(frame, thicknessPayload.data, thicknessData.Membrane.mean_stddev));
             });
             return [...previousRepresentations];
         });
@@ -351,8 +325,6 @@ const Thickness = () => {
                         onProgress={updateColor}
                         ref={viewerRef}
                         rotateX={true}
-                        // Leaflets are recolored every frame (see updateColor), which MolStar does not support yet
-                        allowMolstar={false}
                     />
                 ) : (
                     <div style={{ height: '50vh' }} />
