@@ -1465,18 +1465,19 @@ export const documentation = [
         header: 'Area per lipid',
         body: (
           <>
-            Area per lipid (APL) analysis performed with the{' '}
+            Area per lipid (APL) analysis. The area of each lipid is the area of the cell of its
+            head group atom (its most charged atom) in a periodic 2D Voronoi tessellation of
+            its leaflet, like the AreaPerLipid analysis of{' '}
             <a
               href="https://lipyphilic.readthedocs.io/"
               target="_blank"
               rel="noreferrer noopener"
             >
               LiPyphilic
-            </a>{' '} AreaPerLipid tool. The area of each lipid is calculated with a Voronoi
-            tessellation of the head groups of each leaflet, averaged over up to 100 frames
-            of the trajectory, and interpolated in a grid over the membrane plane. The protein
-            residues close to the head groups take part in the tessellation, so the area
-            occupied by the protein is not given to the lipids around it.
+            </a>. The protein backbone atoms within 10 Å of the head groups of a leaflet are
+            also cells of the tessellation, so the area occupied by the protein is not given to
+            the lipids around it. Each point of the maps has the area of the lipid whose cell
+            covers it, averaged over up to 100 frames of the trajectory.
             <br />
             <br />
             Older analyses were performed with the{' '}
@@ -1486,8 +1487,8 @@ export const documentation = [
               rel="noreferrer noopener"
             >
               FATSLiM APL
-            </a>{' '} tool, using the most charged atom of each lipid residue as reference
-            points and without leaving out the area of the protein.
+            </a>{' '} tool, interpolating the areas in a grid and without leaving out the area of
+            the protein. The oldest ones only used the first frame.
           </>
         ),
         page: (
@@ -1506,7 +1507,8 @@ export const documentation = [
             <br />
             - Blue indicates areas with larger APL (expanded regions)
             <br />
-            - Grey indicates the area occupied by the protein, where there is no lipid data
+            - Grey indicates the area occupied by the protein, where there is no lipid data (in older
+            analyses, the places the interpolation did not reach)
             <br />
             <br />
             By default both leaflets share the same color scale, centered on the median

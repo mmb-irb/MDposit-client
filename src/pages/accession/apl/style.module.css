@@ -14,7 +14,7 @@
 
 .summary {
   margin-left: 30px;
-  color: grey;
+  color: var(--mui-palette-text-secondary);
 }
 
 .controls {

@@ -16,18 +16,23 @@ const NO_DATA_COLOR = '#9e9e9e';
 
 // Prepare the analysis for the heatmaps without modifying the payload
 // Grids are indexed [x][y], while heatmap rows go from the highest y at the top to the lowest
+// Stored versions (analyses with no version are the oldest ones):
+// - Before 0.1.0: FATSLiM on the structure only, with grid coordinates in nm
+// - 0.1.0: FATSLiM averaged over the trajectory, with grid coordinates in Å
+// - 0.2.0: Voronoi areas with protein atoms as seeds; -1 marks the grid points in protein cells
 export const processApl = payload => {
   const { grid_x, grid_y, median, std } = payload.data;
-  // Before 0.1.0 the analysis was run with FATSLiM, whose coordinates are in nm
-  const isFatslim = new Version(payload.version) < new Version('0.1.0');
-  const toAngstroms = value => isFatslim ? value * 10 : value;
+  const version = new Version(payload.version ?? undefined);
+  const inNanometers = version < new Version('0.1.0');
+  const excludesProtein = version >= new Version('0.2.0');
+  const toAngstroms = value => inNanometers ? value * 10 : value;
   const x = grid_x.map(toAngstroms);
   const y = grid_y.map(toAngstroms).reverse();
   const xLabels = x.map(value => value.toFixed(1));
   const yLabels = y.map(value => value.toFixed(1));
   const leaflets = ['Upper leaflet', 'Lower leaflet'].map(title => {
     const grid = payload.data[title.toLowerCase()];
-    // Negative values mark grid points with no lipid data, mostly where the protein is
+    // Negative values mark grid points with no lipid data
     const data = y.map((_, row) => x.map((_, column) => {
       const value = grid[column][y.length - 1 - row];
       return value >= 0 ? value : NaN;
@@ -41,8 +46,8 @@ export const processApl = payload => {
     std,
     aspectRatio: (x[x.length - 1] - x[0]) / (y[0] - y[y.length - 1]),
     hasNoData: leaflets.some(leaflet => leaflet.data.some(row => row.some(isNaN))),
-    // FATSLiM did not exclude the protein, so its gaps are only outside the lipids
-    noDataLabel: isFatslim ? 'No lipid data' : 'Protein (no lipid data)',
+    // FATSLiM did not exclude the protein, so its gaps are only where its interpolation did not reach
+    noDataLabel: excludesProtein ? 'Protein (no lipid data)' : 'No lipid data',
   };
 };
 
