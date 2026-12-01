@@ -223,7 +223,9 @@ const Thickness = () => {
                 .filter(rep => (!rep.name.toLowerCase().includes('lipid')))
                 .map(rep => rep.name.toLowerCase().includes('protein') || chains?.indexOf(rep.selection.slice(1,2)) !== -1
                     ? { ...rep, color: 'grey' }
-                    : rep);
+                    : rep)
+                // Water is hidden by default, it hides the membrane (the user can still show it)
+                .map(rep => rep.name.toLowerCase().includes('solvent') ? { ...rep, show: false } : rep);
 
             // The thickness is calculated with the leaflets of every flat bilayer together
             // Vesicles and micelles have no thickness, and they may be the first membrane
