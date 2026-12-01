@@ -17,7 +17,7 @@ import style from './style.module.css';
 // Import auxiliar components
 import Info from 'src/components/info';
 import Card from 'src/components/animated-card';
-import LazyImg from 'src/components/lazy-img';
+import MoleculeImage from 'src/components/molecule-image';
 import { DecoratedList, DecoratedListItem } from 'src/components/decorated-list';
 import MoleculeViewer from 'src/components/rdkit/rdkit_viewer';
 import ExpanderButton from 'src/components/expander-button';
@@ -286,16 +286,14 @@ const LigandsOverview = () => {
                 const name = pubchemData.name.charAt(0).toUpperCase() + pubchemData.name.slice(1);
                 const details = (<div key={descriptorKey} className={style['summary-list']}>
                     {!compact && i !== 0 && (<hr style={{ color: 'lightGrey' }} />) /* An horizontal line */}
-                    {pubchemId && (
-                        <LazyImg
-                            src={`https://pubchem.ncbi.nlm.nih.gov/image/imgsrv.fcgi?cid=${pubchemId}&t=l`}
-                            width="250" height="250" loading="lazy"
-                            alt={`3D view of the ${pubchemData.name} structure`}
-                            // cross origin and referrer policy should prevent pubchem cookies
-                            crossOrigin="anonymous" referrerPolicy="no-referrer"
-                            // default background color is like a "broken" white but this CSS trick fixes it
-                            // this was recommended by people from pubchem
-                            className={style['white-background']}
+                    {(reference.mol_block || reference.smiles) && (
+                        <MoleculeImage
+                            molBlock={reference.mol_block}
+                            smiles={reference.smiles}
+                            inchi={inchi}
+                            width={250} height={250}
+                            className={style.structure}
+                            alt={`2D view of the ${pubchemData.name} structure`}
                         />
                     )}
                     <div className={style['ligand-header-row']}>
@@ -502,11 +500,12 @@ const LigandsOverview = () => {
                         aria-expanded={open}
                         onClick={() => toggleEntry(descriptorKey)}
                     >
-                        {pubchemId
-                            ? <LazyImg
-                                src={`https://pubchem.ncbi.nlm.nih.gov/image/imgsrv.fcgi?cid=${pubchemId}&t=s`}
-                                width="40" height="40" loading="lazy" alt=""
-                                crossOrigin="anonymous" referrerPolicy="no-referrer"
+                        {(reference.mol_block || reference.smiles)
+                            ? <MoleculeImage
+                                molBlock={reference.mol_block}
+                                smiles={reference.smiles}
+                                inchi={inchi}
+                                width={40} height={40} alt="" compact
                                 className={style.thumbnail}
                             />
                             : <span className={style.thumbnail} />}

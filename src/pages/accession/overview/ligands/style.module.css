@@ -2,7 +2,8 @@
   margin: 1em 0;
 }
 
-.card img {
+.card img,
+.card .structure {
   float: right;
 }
 
@@ -64,10 +65,6 @@
   line-height: 1.6;
   letter-spacing: 0.0075em;
   margin-right: 0.5em;
-}
-
-.white-background {
-  filter: contrast(1.1);
 }
 
 .highlight {
