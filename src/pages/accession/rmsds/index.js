@@ -390,20 +390,20 @@ const Rmsds = () => {
                 requestedFrame: selectedFrame,
                 // This is used only as a tag for the onNail and onClose functions below
                 // It has no effect on the viewer
-                xSelection: selected,
+                selectionTag: selected,
               }
             : null
         }
         // If the nailed/closed viewer is the current viewer then reset the 'selected'
         onNail={viewer =>
           setSelected(previous => {
-            if (viewer.xSelection === previous) return null;
+            if (viewer.selectionTag === previous) return null;
             else return previous;
           })
         }
         onClose={viewer =>
           setSelected(previous => {
-            if (viewer.xSelection === previous) return null;
+            if (viewer.selectionTag === previous) return null;
             else return previous;
           })
         }

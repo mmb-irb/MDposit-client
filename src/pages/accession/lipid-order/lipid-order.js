@@ -290,20 +290,20 @@ const LipidOrder = () => {
           typeof xSelected === 'number'
             ? {
               accession: accession,
-              xSelection: xSelected,
+              selectionTag: xSelected,
               representationsState: [representations, setRepresentations]
             }
             : null
         }
         onNail={viewer =>
           setXSelected(previous => {
-            if (viewer.xSelection === previous) return null;
+            if (viewer.selectionTag === previous) return null;
             else return previous;
           })
         }
         onClose={viewer =>
           setXSelected(previous => {
-            if (viewer.xSelection === previous) return null;
+            if (viewer.selectionTag === previous) return null;
             else return previous;
           })
         }
