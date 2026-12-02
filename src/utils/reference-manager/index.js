@@ -3,6 +3,12 @@ import { BASE_VERSIONED_PATH, REFERENCES } from 'src/utils/constants';
 // Version handler
 import Version from 'src/utils/version';
 
+// Get the URL of a reference file stored in the database from its 'file:' value
+export const getReferenceFileUrl = (type, id, value) => {
+  const filename = value.slice(5);
+  return `${BASE_VERSIONED_PATH}/references/${type}/${id}/files/${filename}`;
+};
+
 export class Reference {
   constructor(type, data) {
     // Save the inputs
@@ -18,8 +24,7 @@ export class Reference {
     Object.entries(this.data).forEach(([field, value]) => {
         if (typeof value !== 'string') return;
         if (!value.startsWith('file:')) return;
-        const filename = value.slice(5);
-        this.data[field] = `${BASE_VERSIONED_PATH}/references/${this.type}/${this.id}/files/${filename}`;
+        this.data[field] = getReferenceFileUrl(this.type, this.id, value);
     })
     // Copy all data values in this instance directly soy thet are more accessible
     Object.entries(this.data).forEach(([field, value]) => { this[field] = value });
