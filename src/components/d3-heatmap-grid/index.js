@@ -17,7 +17,7 @@ const DARK_COLORS = {
   grey: '#505050',
   gray: '#505050',
 };
-const darkenColor = color => DARK_COLORS[color] || color;
+export const darkenColor = color => DARK_COLORS[color] || color;
 
 // According to d3 documentation
 const defaultD3font = 'normal 10px sans-serif';
@@ -51,6 +51,8 @@ const D3HeatmapGrid = memo(
     minValue,
     maxValue,
     addBorder = true, // Add a border to each cell
+    aspectRatio, // Keep the cells area at this width / height ratio, shrinking one side if needed
+    smooth = false, // Blend the colors of neighbouring cells instead of drawing sharp blocks
   }) => {
     // In dark mode the scale colours are darkened
     const { colorScheme } = useColorScheme();
@@ -179,10 +181,14 @@ const D3HeatmapGrid = memo(
       const availableBodyHeight = height - offset.top - offset.bottom;
 
       // Calculate the body width and height
-      const bodyWidth = availableBodyWidth;
-      const bodyHeight = maxCellsHeight
+      let bodyWidth = availableBodyWidth;
+      let bodyHeight = maxCellsHeight
         ? Math.min(availableBodyHeight, maxCellsHeight * yAxisValues.length)
         : availableBodyHeight;
+      if (aspectRatio) {
+        if (bodyWidth > bodyHeight * aspectRatio) bodyWidth = bodyHeight * aspectRatio;
+        else bodyHeight = bodyWidth / aspectRatio;
+      }
 
       // Calculate the final used height
       const finalHeight = offset.top + bodyHeight + offset.bottom
@@ -319,7 +325,31 @@ const D3HeatmapGrid = memo(
       const cellHeight = y.bandwidth();
 
       // Display heatmap cells using canvas
-      data.forEach((row, cy) => {
+      if (smooth) {
+        // Draw one pixel per cell, leaving NaN cells transparent so their color does not blend with the rest
+        const cells = document.createElement('canvas');
+        cells.width = data[0].length;
+        cells.height = data.length;
+        const cellsContext = cells.getContext('2d');
+        data.forEach((row, cy) => row.forEach((value, cx) => {
+          if (isNaN(value)) return;
+          cellsContext.fillStyle = myColor(value);
+          cellsContext.fillRect(cx, cy, 1, 1);
+        }));
+        // Let the canvas interpolate the cells when scaling them to the body size
+        canvasContext.imageSmoothingQuality = 'high';
+        canvasContext.drawImage(cells, 0, 0, bodyWidth, bodyHeight);
+        // Cut the blurred borders of NaN areas half way, so they follow a smooth line instead of the cells
+        // Keep a ramp of about one pixel to antialias it
+        const image = canvasContext.getImageData(0, 0, canvasElement.width, canvasElement.height);
+        for (let i = 3; i < image.data.length; i += 4) image.data[i] = (image.data[i] - 128) * 4 + 128;
+        canvasContext.putImageData(image, 0, 0);
+        // Paint NaN areas behind
+        canvasContext.globalCompositeOperation = 'destination-over';
+        canvasContext.fillStyle = NaNColor;
+        canvasContext.fillRect(0, 0, bodyWidth, bodyHeight);
+      }
+      else data.forEach((row, cy) => {
         const yPosition = y(yAxisValues[cy]) - offset.top;
         row.forEach((value, cx) => {
           const xPosition = x(xAxisValues[cx]) - offset.left;

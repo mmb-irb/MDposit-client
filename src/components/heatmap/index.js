@@ -26,6 +26,12 @@ const Heatmap = ({
   yTitle,
   minValue: customMinValue, // Add these new props
   maxValue: customMaxValue,
+  // Color for NaN values
+  NaNColor,
+  // Width / height ratio of the heatmap cells area (e.g. the real proportions of a membrane)
+  aspectRatio,
+  // Blend neighbouring cells, for data sampled from a continuous surface
+  smooth,
 }) => {
   // Data processing
   const {
@@ -195,9 +201,15 @@ const Heatmap = ({
         yAxisLabel={yTitle}
         onClick={handleMouseClick}
         onTooltip={handleMouseTooltip}
-        style={{ height: height, width: '100%' }}
+        // With an aspect ratio, size the box roughly like the cells so they do not leave empty space
+        style={aspectRatio
+          ? { maxHeight: height, width: '100%', aspectRatio: String(aspectRatio) }
+          : { height: height, width: '100%' }}
         minValue={minValue}  // Add these
         maxValue={maxValue}
+        NaNColor={NaNColor}
+        aspectRatio={aspectRatio}
+        smooth={smooth}
       />
       {legendTitle && (
         <CardContent>

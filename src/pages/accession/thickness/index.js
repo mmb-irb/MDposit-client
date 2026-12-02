@@ -24,7 +24,7 @@ import style from './style.module.css';
 import ColorLegend from '../../../components/color-legend';
 import { ColormakerRegistry } from 'ngl';
 import ink from '../../../utils/ink';
-import { getFrameDistortion, getDistortionColor } from '../../../utils/membrane-distortion';
+import { getFrameDistortion, getDistortionColor, FULL_COLOR_STDS } from '../../../utils/membrane-distortion';
 
 
 const Graph = lazy(() =>
@@ -305,17 +305,6 @@ const Thickness = () => {
                     </Table>
                 </div>
             </Card>
-            <Card className={style.legend_container}>
-                <ColorLegend
-                    title={'Distortion (Å)'}
-                    minValue={-thicknessData.Membrane.mean_stddev}
-                    maxValue={thicknessData.Membrane.mean_stddev}
-                    colorPlan={['red', 'white', 'blue']}
-                    vertical={true}
-                    className={style.legend}
-                    flip={true}
-                />
-            </Card>
             <Card className={style.nglcard} ref={nglRef}>
                 {isNglVisible ? (
                     <ViewerWithControls
@@ -325,7 +314,19 @@ const Thickness = () => {
                         onProgress={updateColor}
                         ref={viewerRef}
                         rotateX={true}
-                    />
+                    >
+                        <ColorLegend
+                            title={'Distortion (Å)'}
+                            minValue={-FULL_COLOR_STDS * thicknessData.Membrane.mean_stddev}
+                            maxValue={FULL_COLOR_STDS * thicknessData.Membrane.mean_stddev}
+                            // The colors of the headgroups (see getDistortionColor)
+                            // They are hexadecimal so the legend does not darken them in dark mode, as the viewer does not
+                            colorPlan={['#ff0000', '#ffffff', '#0000ff']}
+                            vertical={true}
+                            className={style.legend}
+                            flip={true}
+                        />
+                    </ViewerWithControls>
                 ) : (
                     <div style={{ height: '50vh' }} />
                 )}

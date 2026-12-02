@@ -8,30 +8,30 @@
   width: 25%;
 }
 
-.legend_container {
-  height: 50vh;
-  width: 10%; 
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
+/* The legend floats over the left side of the viewer, as its settings controls do */
 .legend {
-  /* width: 110px; */
-  height: 40vh;
-  padding: 0;
-  margin: 2.5vh 0 7.5vh 0;
   position: absolute;
-  z-index: 100;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 8px;
+  z-index: 1;
+  height: 75%;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  font-size: 0.875rem;
+  border-radius: 4px;
+  background-color: rgba(var(--mui-palette-background-paperChannel) / 0.75);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  /* The viewer is still moved with the mouse under the legend */
+  pointer-events: none;
 }
 
 .nglcard {
   display: inline-block;
-  width: 65%;
+  width: 75%;
   height: 50vh;
 }
 
