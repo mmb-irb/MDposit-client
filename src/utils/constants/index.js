@@ -75,7 +75,6 @@ export const NICE_NAMES = new Map([
     ['sasa', 'Solvent accessible surface'],
     ['populations', 'Populations'],
     ['markov', 'Markov Graph'],
-    ['ligand-descriptors', 'Ligand descriptors'],
     ['clusters', 'Clusters'],
     ['density', 'Density'],
     ['thickness', 'Thickness'],

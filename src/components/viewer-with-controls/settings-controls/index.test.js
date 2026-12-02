@@ -47,14 +47,14 @@ describe('<SettingsControls /> viewer switch', () => {
 
   it('switches to Mol* and back to NGL, loading Mol* only once', async () => {
     render(<Harness />);
-    fireEvent.click(screen.getByTitle('Switch viwer to MolStar'));
+    fireEvent.click(screen.getByTitle('Switch viewer to MolStar'));
     expect(await screen.findByText('molstar stub')).toBeInTheDocument();
     expect(mockMolstarLoads).toBe(1);
 
-    fireEvent.click(screen.getByTitle('Switch viwer to NGL'));
+    fireEvent.click(screen.getByTitle('Switch viewer to NGL'));
     expect(screen.getByText('ngl stub')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Switch viwer to MolStar'));
+    fireEvent.click(screen.getByTitle('Switch viewer to MolStar'));
     expect(await screen.findByText('molstar stub')).toBeInTheDocument();
     expect(mockMolstarLoads).toBe(1);
   });
@@ -63,7 +63,7 @@ describe('<SettingsControls /> viewer switch', () => {
   it('disables smooth interpolation in Mol*', async () => {
     render(<Harness noTrajectory={false} />);
     expect(screen.getByTitle('Toggle smooth interpolation off')).toBeEnabled();
-    fireEvent.click(screen.getByTitle('Switch viwer to MolStar'));
+    fireEvent.click(screen.getByTitle('Switch viewer to MolStar'));
     await screen.findByText('molstar stub');
     expect(screen.getByTitle('Toggle smooth interpolation off')).toBeDisabled();
   });
@@ -79,7 +79,7 @@ describe('<SettingsControls /> viewer switch', () => {
         allowMolstar={false}
       />,
     );
-    expect(screen.queryByTitle('Switch viwer to MolStar')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Switch viewer to MolStar')).not.toBeInTheDocument();
   });
 });
 

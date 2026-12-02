@@ -53,7 +53,6 @@ const tabs = [
           'electrostatic',
           'hbonds',
           'energies',
-          'ligands'
         ],
       },
       {

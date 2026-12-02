@@ -164,7 +164,7 @@ const SettingsControls = ({
         </IconButton>
 
         <IconButton
-          title={`Switch to ${perspective ? 'ortographic' : 'perspective'} view`}
+          title={`Switch to ${perspective ? 'orthographic' : 'perspective'} view`}
           onClick={() => {
             togglePerspective();
             setAsync('perspective', !perspective);
@@ -201,7 +201,7 @@ const SettingsControls = ({
 
         {allowMolstar && (
           <IconButton
-            title={`Switch viwer to ${Viewer === NGLViewer ? 'MolStar' : 'NGL'}`}
+            title={`Switch viewer to ${Viewer === NGLViewer ? 'MolStar' : 'NGL'}`}
             onClick={() => {
               setViewer(currentViewer => {
                 if (currentViewer === NGLViewer) return MolstarViewer;
