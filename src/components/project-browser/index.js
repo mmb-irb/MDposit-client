@@ -39,7 +39,8 @@ import { BROWSER_GET_QUERY } from './get-fields';
 import style from './style.module.css';
 
 // It is used to check if the user has the reduced motion setting active
-import { SCREENSHOT_FILENAME } from '../../utils/constants';
+import { SCREENSHOT_STEM } from '../../utils/constants';
+import { findScreenshot } from '../../utils/screenshots';
 
 // Set some default parameters
 const DEFAULT_PAGE = 1;
@@ -149,9 +150,12 @@ const ProjectBrowser = ({ internalFilters }) => {
     } else results = [];
 
     // Set the screenshot URLs for the API
-    const screenshotsUrls = results.map(
-        project => `${BASE_PATH_PROJECTS}/${project.identifier}/files/${SCREENSHOT_FILENAME}`
-    );
+    // Prefer the webp screenshot and fall back to the jpg one
+    // If the project lists no screenshot then request the jpg anyway, as it was always done
+    const screenshotsUrls = results.map(project => {
+        const screenshotFilename = findScreenshot(SCREENSHOT_STEM, project.files) || `${SCREENSHOT_STEM}.jpg`;
+        return `${BASE_PATH_PROJECTS}/${project.identifier}/files/${screenshotFilename}`;
+    });
 
     // Set handlers for the header sorters
     const onClickHeaderSorter = field => {

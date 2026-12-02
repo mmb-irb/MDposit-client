@@ -198,9 +198,9 @@ const REDUNDANT_FILES = [
   new RegExp(`.bin$`), // All files with our custom binary format
   new RegExp(`.itp$`), // All itp files
   new RegExp(`^pocket_[0-9]{2}.pdb$`), // Pockets
-  new RegExp(`^screenshot.jpg$`), // The screenshot
-  new RegExp(`^clusters_[0-9]{2}_screenshot_[0-9]{2}.jpg$`), // Cluster screenshots
-  new RegExp(`^markov_screenshot_[0-9]{2}.jpg$`), // Markov screenshots
+  new RegExp(`^screenshot.(jpg|webp)$`), // The screenshot
+  new RegExp(`^clusters_[0-9]{2}_screenshot_[0-9]{2}.(jpg|webp)$`), // Cluster screenshots
+  new RegExp(`^markov_screenshot_[0-9]{2}.(jpg|webp)$`), // Markov screenshots
   // Old files
   new RegExp(`^average.pdb$`),
   new RegExp(`^charges.txt$`),

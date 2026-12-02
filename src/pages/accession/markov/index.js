@@ -9,6 +9,7 @@ import useAPI from '../../../hooks/use-api';
 import useBatchAPI from '../../../hooks/use-batch-api';
 import { ProjectCtx } from '../../../contexts';
 import { BASE_PATH_PROJECTS } from '../../../utils/constants';
+import { pickScreenshots, getScreenshotMimeType } from '../../../utils/screenshots';
 
 import Loading from '../../../components/loading';
 import { CardContent, Slider, Typography } from '@mui/material';
@@ -56,15 +57,16 @@ const Markov = () => {
 
   // Download all markov screenshots
   // First set the URLs for the API
-  const markov_screenshots_urls = useMemo(() => {
-    // Find markov screenshot filenames
-    // WARNING: The sort may seem redundant, but if there was any reupload then images may be disordered
-    const markov_screenshot_filenames = files.filter(filename => filename.includes('markov_screenshot')).sort();
-    // Sort them according to their numeration so they match
-    return markov_screenshot_filenames.map(
-      markov_screenshot_filename => `${BASE_PATH_PROJECTS}/${accessionAndMdNumber}/files/${markov_screenshot_filename}`
-    );
-  }, [files]);
+  // Find markov screenshot filenames, keeping one file per screenshot and preferring webp over jpg
+  // WARNING: The sort may seem redundant, but if there was any reupload then images may be disordered
+  // Sort them according to their numeration so they match
+  const markov_screenshot_filenames = useMemo(
+    () => pickScreenshots(files.filter(filename => filename.includes('markov_screenshot'))),
+    [files]
+  );
+  const markov_screenshots_urls = useMemo(() => markov_screenshot_filenames.map(
+    markov_screenshot_filename => `${BASE_PATH_PROJECTS}/${accessionAndMdNumber}/files/${markov_screenshot_filename}`
+  ), [markov_screenshot_filenames, accessionAndMdNumber]);
   
   // Now perform the API calls
   const markov_screenshots_responses = useBatchAPI(markov_screenshots_urls);
@@ -72,12 +74,13 @@ const Markov = () => {
   // Parse the screenshot images
   const markov_screenshots = useMemo(() => {
     if (markov_screenshot_loading) return;
-    return markov_screenshots_responses.map(response => {
+    return markov_screenshots_responses.map((response, index) => {
       if (!response) return null;
       if (!response.payload) return null;
-      return 'data:image/png;base64,' + Buffer.from(response.payload, 'binary').toString('base64');
+      const mimeType = getScreenshotMimeType(markov_screenshot_filenames[index]);
+      return `data:${mimeType};base64,` + Buffer.from(response.payload, 'binary').toString('base64');
     });
-  }, [markov_screenshots_responses, markov_screenshot_loading]);
+  }, [markov_screenshots_responses, markov_screenshot_loading, markov_screenshot_filenames]);
 
   // Set the nodes and links to be represented in the Markov graph
   // For every node, set its area according to its population value and then calculate its radius

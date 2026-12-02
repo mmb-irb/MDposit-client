@@ -8,6 +8,7 @@ import useBatchAPI from '../../../hooks/use-batch-api';
 import { ProjectCtx } from '../../../contexts';
 // Constants
 import { BASE_PATH_PROJECTS } from '../../../utils/constants';
+import { pickScreenshots, getScreenshotMimeType } from '../../../utils/screenshots';
 // Visual assets
 import { CardContent, Slider, Switch, Typography } from '@mui/material';
 import Card from '../../../components/animated-card';
@@ -119,19 +120,20 @@ const Clusters = () => {
 
   // Download all cluster screenshots
   // First set the URLs for the API
-  const screenshotsUrls = useMemo(() => {
+  const screenshotFilenames = useMemo(() => {
     // Wait until we know the selected analysis name
     if (!selectedAnalysisName) return [];
     // Find screenshot filenamese
     const selectedAnalysisFilename = selectedAnalysisName.replace('-', '_');
     const screenshotHeaderNames = `${selectedAnalysisFilename}_screenshot_`;
+    // Keep one file per screenshot, preferring webp over jpg
     // WARNING: The sort may seem redundant, but if there was any reupload then images may be disordered
-    const screenshotFilenames = files.filter(filename => filename.includes(screenshotHeaderNames)).sort();
     // Sort them according to their numeration so they match
-    return screenshotFilenames.map(
-      filename => `${BASE_PATH_PROJECTS}/${accessionAndMdNumber}/files/${filename}`
-    );
+    return pickScreenshots(files.filter(filename => filename.includes(screenshotHeaderNames)));
   }, [files, selectedAnalysisName]);
+  const screenshotsUrls = useMemo(() => screenshotFilenames.map(
+    filename => `${BASE_PATH_PROJECTS}/${accessionAndMdNumber}/files/${filename}`
+  ), [screenshotFilenames, accessionAndMdNumber]);
 
   // Now perform the API calls
   const screenshotsResponses = useBatchAPI(screenshotsUrls);
@@ -143,12 +145,13 @@ const Clusters = () => {
   // Parse and save the screenshot images
   useMemo(() => {
     if (screenshotLoading) return;
-    screenshotsRef.current = screenshotsResponses.map(response => {
+    screenshotsRef.current = screenshotsResponses.map((response, index) => {
       if (!response) return null;
       if (!response.payload) return null;
-      return 'data:image/png;base64,' + Buffer.from(response.payload, 'binary').toString('base64');
+      const mimeType = getScreenshotMimeType(screenshotFilenames[index]);
+      return `data:${mimeType};base64,` + Buffer.from(response.payload, 'binary').toString('base64');
     });
-  }, [screenshotsResponses, screenshotLoading]);
+  }, [screenshotsResponses, screenshotLoading, screenshotFilenames]);
   // Get the current reference screenshots
   const screenshots = screenshotsRef.current;
 
