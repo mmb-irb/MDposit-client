@@ -1,17 +1,19 @@
 .horizontal {
   display: flex;
   flex-direction: row;
+  gap: 1em;
   height: 90vh;
 }
 
 .menu {
   overflow-y: scroll;
-  width: 20%;
+  flex: 0 0 20%;
 }
 
 .text {
   overflow-y: scroll;
-  width: 80%;
+  flex: 1;
+  min-width: 0;
 }
 
 .paragraph {
@@ -55,4 +57,40 @@
 
 .highlight {
   color: var(--mui-palette-success-main);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+}
+
+/* The biobb logo has white letters, so it always goes on a dark background, as in the biobb website */
+.biobb-banner {
+  display: flex;
+  align-items: center;
+  gap: 1.5em;
+  margin: 1em 0;
+  padding: 1em;
+  border: 1px solid var(--mui-palette-divider);
+  border-radius: 8px;
+}
+
+.biobb-logo {
+  flex: 0 0 auto;
+  padding: 0.5em 1em;
+  border-radius: 6px;
+  background-color: var(--mui-palette-grey-900);
+  line-height: 0;
+}
+
+.biobb-logo img {
+  height: 48px;
+}
+
+.biobb-icon img {
+  height: 1em;
+  margin-right: 0.4em;
+  vertical-align: -0.1em;
 }
