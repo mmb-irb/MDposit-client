@@ -5,7 +5,16 @@
   flex-wrap: wrap;
   align-self: stretch;
   margin: 0;
-  padding-left: 4px;
+  padding: 0;
+}
+
+/* The free space goes a quarter to the gap after the logo and the rest before the links out, */
+/* so both gaps narrow together with the window */
+.menu::before {
+  content: '';
+  flex: 1 1 0;
+  min-width: 8px;
+  max-width: 36px;
 }
 
 .group {
@@ -18,7 +27,8 @@
 
 /* Links out of this node and the colour scheme switch */
 .right {
-  margin-left: auto;
+  flex: 3 1 auto;
+  justify-content: flex-end;
 }
 
 /* The box around a dropdown button, which anchors its dropdown right below the header */
@@ -45,7 +55,8 @@
 }
 
 /* Marks the links which open in a new tab */
-.button .external {
+.button .external,
+.item .external {
   margin-left: 6px;
   font-size: 14px;
   opacity: 0.85;
@@ -53,11 +64,12 @@
 
 /* Backgrounds in the text colour, which works on every host colour and in both schemes */
 .menu .button:hover,
-.menu .toggle:hover {
+.menu .round:hover {
   background-color: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-.menu .button.open {
+.menu .button.open,
+.menu .round.open {
   background-color: color-mix(in srgb, currentColor 16%, transparent);
 }
 
@@ -66,7 +78,7 @@
   background-color: color-mix(in srgb, currentColor 20%, transparent);
 }
 
-.menu .toggle {
+.menu .round {
   font-size: 22px;
 }
 
@@ -114,4 +126,66 @@ html[data-dark] .dropdown .current:hover {
 
 .dropdown .current :global(.MuiListItemIcon-root) {
   color: var(--mui-palette-text-primary);
+}
+
+/* The single menu of narrow windows: the pages grouped under headings, then the links out and the scheme switch */
+.compact {
+  display: none;
+  margin-left: auto;
+  align-self: stretch;
+}
+
+.compactMenu {
+  min-width: 240px;
+  margin-top: 4px;
+}
+
+.dropdown .subheader {
+  position: static;
+  padding: 10px 10px 4px;
+  background: none;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--mui-palette-text-secondary);
+}
+
+.dropdown .divider {
+  margin: 6px 4px;
+}
+
+/* The whole bar needs about 870 px, and the content takes 90% of the window */
+/* Below 981 px the links out keep only their icons, which fits down to 775 px */
+@media (max-width: 980px) {
+  .link {
+    min-width: 0;
+    padding: 8px;
+    border-radius: 50%;
+  }
+
+  .link .label,
+  .link .external {
+    display: none;
+  }
+
+  .link :global(.MuiButton-startIcon) {
+    margin: 0;
+  }
+
+  .link :global(.MuiButton-startIcon) svg {
+    font-size: 22px;
+  }
+}
+
+/* Below 775 px every entry moves to the single menu */
+@media (max-width: 774px) {
+  .group {
+    display: none;
+  }
+
+  .compact {
+    display: flex;
+  }
 }
