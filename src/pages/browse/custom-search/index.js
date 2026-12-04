@@ -21,6 +21,7 @@ import {
   Link,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import DisabledByDefaultIcon from '@mui/icons-material/DisabledByDefault';
 
 // CSS styles
 import style from './style.module.css';
@@ -43,12 +44,33 @@ const availableFields = HOST_CONFIG.availableFields;
 // Checkbox lists longer than this show only their most frequent options until the user asks for all
 const SHORT_LIST_LENGTH = 8;
 
+// Checkbox options are not set, included or excluded, and a click moves an option to the next state
+// Included options are matched if any of them matches ('=='), and excluded options if none of them matches ('!=')
+const INCLUDE = '==';
+const EXCLUDE = '!=';
+const OPTION_TITLES = {
+  none: 'Click to show only projects with this',
+  [INCLUDE]: 'Showing only projects with this. Click to exclude them instead',
+  [EXCLUDE]: 'Excluding projects with this. Click to clear',
+};
+
+// Get the next options of a checkbox field when one of them is clicked: not set, included, excluded, not set again
+export const cycleOption = (options = {}, option) => {
+  const included = options[INCLUDE] || [];
+  const excluded = options[EXCLUDE] || [];
+  if (included.includes(option))
+    return { [INCLUDE]: included.filter(o => o !== option), [EXCLUDE]: [...excluded, option] };
+  if (excluded.includes(option))
+    return { [INCLUDE]: included, [EXCLUDE]: excluded.filter(o => o !== option) };
+  return { [INCLUDE]: [...included, option], [EXCLUDE]: excluded };
+};
+
 // Set a regular expression for numeric values
 const NUMERIC_REGEXP = new RegExp(/[0-9+-.,]*/);
 
 // Parse the URL filters back to our internal query format
 // Filters which are not built by this component are ignored
-const parseUrlFilters = urlFilters => {
+export const parseUrlFilters = urlFilters => {
   const internalQuery = {};
   getFiltersList(urlFilters).forEach(filter => {
     const conditions = parseFilter(filter);
@@ -57,10 +79,11 @@ const parseUrlFilters = urlFilters => {
     const { path, operator, values } = conditions[0];
     const field = availableFields.find(f => f.path === path);
     if (!field) return;
-    // Handle equality (for checkbox values)
+    // Handle equality and inequality (for checkbox values), the options to include and to exclude
     // Empty values stand for fields with no value
-    if (operator === '==' && field.checkbox) {
-      internalQuery[path] = values.map(value => value === null ? NA_TAG : value);
+    if ((operator === INCLUDE || operator === EXCLUDE) && field.checkbox) {
+      const options = values.map(value => value === null ? NA_TAG : value);
+      internalQuery[path] = { ...internalQuery[path], [operator]: options };
       return;
     }
     // The rest of components support one value only
@@ -83,7 +106,7 @@ const parseUrlFilters = urlFilters => {
 // Parse the query to an URL with the corresponding API filters
 // Note that this function is called only at the end, when the search button is pressed
 // The actual query is build below in the code
-const parseQuery = (currentQuery, currentLocation) => {
+export const parseQuery = (currentQuery, currentLocation) => {
   // Parse current URL parameters to preserve them
   const currentParams = parseLocationSearch(currentLocation.search);
   // Set a function to parse our queries to API filters
@@ -109,12 +132,13 @@ const parseQuery = (currentQuery, currentLocation) => {
       }
       return;
     }
-    if (!Array.isArray(value))
-      throw new Error('Wrong ' + key + ' -> ' + value);
-    // If value is not one of the previous it must be an array, so it comes from checkboxes
-    // Several options are matched if any of them matches
+    // If value is not one of the previous it comes from checkboxes: the options to include and to exclude
     // The not defined option is an empty value, which stands for fields with no value
-    filters.push(buildFilter(key, '==', value.map(v => v === NA_TAG ? null : v)));
+    for (const operator of [ INCLUDE, EXCLUDE ]) {
+      const options = value[operator];
+      if (options && options.length > 0)
+        filters.push(buildFilter(key, operator, options.map(v => v === NA_TAG ? null : v)));
+    }
   };
 
   // Parse the query
@@ -284,24 +308,9 @@ const CustomSearch = ({ sticky = false }) => {
 
   // Helper function to update query state and trigger search
   const updateQueryValue = (fieldPath, value, options = {}) => {
-    const { isArray = false, isRange = false, rangeSide = null } = options;
+    const { isRange = false, rangeSide = null } = options;
     
-    if (isArray) {
-      // Handle checkbox arrays
-      if (!query[fieldPath]) {
-        query[fieldPath] = [value];
-      } else if (Array.isArray(query[fieldPath])) {
-        const index = query[fieldPath].indexOf(value);
-        if (index === -1) {
-          query[fieldPath].push(value);
-        } else {
-          query[fieldPath].splice(index, 1);
-          if (query[fieldPath].length === 0) {
-            delete query[fieldPath];
-          }
-        }
-      }
-    } else if (isRange) {
+    if (isRange) {
       // Handle numeric ranges
       if (value === '') {
         if (!query[fieldPath]) return;
@@ -396,25 +405,37 @@ const CustomSearch = ({ sticky = false }) => {
                               if (field.checkbox) {
                                 // For each entry generate a checkbox, the most frequent first
                                 const entries = Object.entries(fieldData).sort(([aKey, aCount], [bKey, bCount]) => bCount - aCount);
-                                // Check if this option is selected from the URL query
-                                const isChecked = option => !!(currentQuery[field.path] &&
-                                  Array.isArray(currentQuery[field.path]) &&
-                                  currentQuery[field.path].includes(option));
-                                // Long lists show their first options, and any selected one, until the user asks for all
+                                // Get whether this option is included, excluded or not set from the URL query
+                                const fieldOptions = currentQuery[field.path] || {};
+                                const optionState = option => [ INCLUDE, EXCLUDE ]
+                                  .find(operator => (fieldOptions[operator] || []).includes(option)) || 'none';
+                                // Move an option to its next state
+                                const cycle = option => {
+                                  const nextOptions = cycleOption(fieldOptions, option);
+                                  const nextQuery = { ...query, [field.path]: nextOptions };
+                                  if (nextOptions[INCLUDE].length === 0 && nextOptions[EXCLUDE].length === 0)
+                                    delete nextQuery[field.path];
+                                  setQuery(nextQuery);
+                                };
+                                // Long lists show their first options, and any set one, until the user asks for all
                                 const showAll = !!showAllOptions[field.path];
                                 const shownEntries = showAll ? entries
-                                  : entries.filter(([option], i) => i < SHORT_LIST_LENGTH || isChecked(option));
+                                  : entries.filter(([option], i) => i < SHORT_LIST_LENGTH || optionState(option) !== 'none');
                                 return (<>
-                                  {shownEntries.map(([option, count]) => (
-                                    <FormControlLabel
+                                  {shownEntries.map(([option, count]) => {
+                                    const state = optionState(option);
+                                    return <FormControlLabel
                                       key={option}
-                                      onChange={() => updateQueryValue(field.path, option, { isArray: true })}
+                                      onChange={() => cycle(option)}
+                                      title={OPTION_TITLES[state]}
                                       control={
                                         <Checkbox
-                                          checked={isChecked(option)}
+                                          checked={state !== 'none'}
+                                          // Excluded options show a crossed box
+                                          checkedIcon={state === EXCLUDE ? <DisabledByDefaultIcon /> : undefined}
                                           size="small"
                                           style={{ color: theme.vars.palette.text.secondary, padding: '3px 8px 3px 9px' }}
-                                          inputProps={{ 'data-key': option }}
+                                          inputProps={{ 'data-key': option, 'data-state': state }}
                                         />
                                       }
                                       label={<>
@@ -423,8 +444,8 @@ const CustomSearch = ({ sticky = false }) => {
                                       </>}
                                       className={style.option}
                                       style={{ color: theme.vars.palette.text.primary }}
-                                    />
-                                  ))}
+                                    />;
+                                  })}
                                   {entries.length > SHORT_LIST_LENGTH && (
                                     <Link
                                       component="button"
