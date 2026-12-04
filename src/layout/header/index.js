@@ -15,14 +15,16 @@ const logoWebP = new URL(`../../images/${HOST_CONFIG.logo}.webp`, import.meta.ur
 const logoLabel = HOST_CONFIG.logoLabel;
 
 // Create styled AppBar with gradient
-const GradientAppBar = styled(AppBar)(() => ({
+// It scrolls with the page, painted above it like the app bars that stay on top
+const GradientAppBar = styled(AppBar)(({ theme }) => ({
   background: `linear-gradient(90deg, var(--header-main) 65%, var(--header-dark) 100%)`,
   color: 'var(--header-text)',
+  zIndex: theme.zIndex.appBar,
 }));
 
 // Renders the logo and all the menu buttons next to it
 const Header = () => (
-  <GradientAppBar position="sticky">
+  <GradientAppBar position="relative">
     <Toolbar className={style.toolbar} disableGutters>
       <div className={style.container}>
         <Link to="/" title="home" className={logoLabel ? style.logoffset : style.logo}>

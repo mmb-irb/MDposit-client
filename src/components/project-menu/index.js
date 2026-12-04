@@ -165,8 +165,9 @@ const ProjectMenu = ({ accessionAndMdNumber, subPage }) => {
 
   // Return each of the menu tabs
   return (
-    <AppBar position="sticky" 
-    className={style['overcome-parent']} sx={{background: `linear-gradient(90deg, ${primaryColor} 65%, ${primaryDarkColor} 100%)`, color: textColor}}>
+    // It scrolls with the page below the header, painted above the page like the app bars that stay on top
+    <AppBar position="relative"
+    className={style['overcome-parent']} sx={{background: `linear-gradient(90deg, ${primaryColor} 65%, ${primaryDarkColor} 100%)`, color: textColor, zIndex: 'appBar'}}>
       <Tabs
         value={subPage}
         textColor="inherit"

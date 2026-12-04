@@ -61,9 +61,11 @@ code {
     monospace;
 }
 
+/* Clip what sticks out sideways (e.g. full-width bars made with 100vw) without making #root a scroll container: */
+/* overflow-x: hidden did, and that stopped every position: sticky in the app */
 #root {
   min-height: 100vh;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* SVG texts without an explicit fill (e.g. d3 axis labels) are black by default, so they follow the text colour */
