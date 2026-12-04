@@ -20,6 +20,10 @@ export const setAsync = async (key, value) => {
   return set(key, value);
 };
 
+export const remove = key => {
+  localStorage.removeItem(KEY + key);
+};
+
 export const deleteAll = () => {
   Object.keys(localStorage)
     .filter(key => key.startsWith(KEY))

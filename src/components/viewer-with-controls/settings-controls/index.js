@@ -149,10 +149,7 @@ const SettingsControls = ({
 
         <IconButton
           title="Invert background color"
-          onClick={() => {
-            toggleDarkBackground();
-            setAsync('dark-background', !darkBackground);
-          }}
+          onClick={toggleDarkBackground}
         >
           <div
             className={cn(style['background-toggle'], {
