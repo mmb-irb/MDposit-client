@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import cn from 'classnames';
 import { TableCell, Chip } from '@mui/material';
 import AnimatedTableRow from '../animated-table-row';
@@ -13,8 +13,11 @@ const na = 'Not available';
 
 // Directions which are not shown in the browser since they are not analyses
 const HIDDEN_DIRECTIONS = new Set(['pbcontacts', 'provenance']);
+// Directions which are pages of every project rather than analyses, coloured apart
+const PAGE_DIRECTIONS = new Set(['overview', 'trajectory', 'files']);
 
 const Row = ({ projectData, highlight, index, previewUrl }) => {
+  const navigate = useNavigate();
   // Parse the project data using the project manager
   const project = new Project(projectData);
   // Harvest data from the project object
@@ -42,12 +45,19 @@ const Row = ({ projectData, highlight, index, previewUrl }) => {
     </AnimatedTableRow>
   );
 
+  // Clicking anywhere in the row opens the project, unless the click is on one of its links or selects text
+  const openProject = event => {
+    if (event.target.closest('a') || window.getSelection().toString()) return;
+    navigate(`/id/${accession || identifier}/overview`);
+  };
+
   // Returns a table with multiple rows
   // The 3 first rows: accession, PDB accession and name are searchable. Search text is highlighted when found
   return (
     <AnimatedTableRow
       index={index}
-      className={cn({ [style['not-published']]: !published })}
+      className={cn(style['project-row'], { [style['not-published']]: !published })}
+      onClick={openProject}
     >
       {/* accession */}
       <TableCell className={`${style.center} ${style['col-accession']}`}>
@@ -60,9 +70,9 @@ const Row = ({ projectData, highlight, index, previewUrl }) => {
         >
           <Highlight highlight={highlight}>
             {accession || identifier}
-            {!published && <div>(not published)</div>}
           </Highlight>
         </Link>
+        {!published && <div><span className={style.unpublished}>Unpublished</span></div>}
         {mdCount > 1 && <div className={style.small}>{`${mdCount} MDs`}</div>}
       </TableCell>
       {/* name */}
@@ -95,7 +105,7 @@ const Row = ({ projectData, highlight, index, previewUrl }) => {
               <Chip
                 key={direction}
                 clickable
-                className={style.analysis}
+                className={cn(style.analysis, { [style.page]: PAGE_DIRECTIONS.has(direction) })}
                 component={Link}
                 to={{
                   pathname: `/id/${accession || identifier}/${direction}`,

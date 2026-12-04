@@ -1,16 +1,63 @@
+/* The card fills its container (the browse column or the drawer): the text stays and the filters scroll below it */
 .tall {
-  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
   box-shadow: none;
 }
 
+.content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-left: 0;
+}
+
+.filters {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* A slim scrollbar, without arrows */
+.filters::-webkit-scrollbar {
+  width: 6px;
+}
+
+.filters::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background-color: var(--mui-palette-action-disabled);
+}
+
+.filters::-webkit-scrollbar-thumb:hover {
+  background-color: var(--mui-palette-text-secondary);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .filters {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mui-palette-action-disabled) transparent;
+  }
+}
+
 .advanced {
+  flex: none;
   font-size: 14px;
   padding: 0 0 16px 16px;
 }
 
+/* Sections are separated by a line, without a shadow of their own */
 .category {
-  border: 1px solid var(--mui-palette-border-strong);
-  border-width: 0px 0 1px 0;
+  border-bottom: 1px solid var(--mui-palette-divider);
+  box-shadow: none;
+  background: none;
+}
+
+.categoryTitle {
+  font-size: 15px;
+  line-height: 24px;
 }
 
 .spaced > div {
@@ -49,10 +96,11 @@
   margin-left: 10px;
 }
 
+/* The summary is a button, which does not inherit the page font */
 .summary {
   cursor: pointer;
   min-height: 0;
-  font-size: 1.15em;
+  font: var(--mui-font-body2);
 }
 
 .summary > div {
@@ -84,4 +132,32 @@
 
 .accordion div:has(.aligned){
   padding:0;
+}
+/* A checkbox option takes the whole row, with its count at the right end */
+.option {
+  display: flex;
+  width: calc(100% + 11px);
+  margin: 0 0 0 -11px;
+}
+
+.option :global(.MuiFormControlLabel-label) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  font: var(--mui-font-body2);
+}
+
+.count {
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--mui-palette-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.more {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
 }

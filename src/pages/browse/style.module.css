@@ -4,12 +4,54 @@
   padding-left: 0;
 }
 
+/* The filters column is as tall as the results, or 70% of the screen if they are shorter, */
+/* and the filters scroll inside it: its content is taken out of the flow so it does not set the height */
 .left-bar {
-  width: 25%;
+  flex: none;
+  width: 260px;
+  align-self: stretch;
+  position: relative;
+  min-height: 70vh;
+}
+
+.left-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .right-bar {
-  width: 75%;
+  flex: 1;
+  min-width: 0;
+}
+
+.filters-button {
+  flex: none;
+  margin-right: 1em;
+  border-color: var(--mui-palette-border-strong);
+}
+
+/* The filters scroll inside the drawer, below its title and their text */
+.drawer {
+  width: 300px;
+  overflow-y: hidden;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 16px;
+  font: var(--mui-font-subtitle1);
+  font-weight: 500;
+}
+
+/* Narrow windows (NARROW in index.js): the filters are in a drawer, so the results need their own left padding */
+@media (max-width: 899px) {
+  .browser {
+    padding-left: 16px;
+  }
 }
 .search {
   width: 100%;

@@ -5,10 +5,10 @@
   display: inline-block;
 }
 
+/* A tint of the host colour, stronger in the dark scheme so it still shows */
 .highlightable mark::before {
   content: '';
-  opacity: 0.5;
-  background: lime;
+  background: color-mix(in srgb, var(--mui-palette-primary-main) 22%, transparent);
   position: absolute;
   z-index: -1;
   top: 0;
@@ -16,4 +16,8 @@
   left: -0.25ch;
   right: -0.25ch;
   border-radius: 1ch;
+}
+
+html[data-dark] .highlightable mark::before {
+  background: color-mix(in srgb, var(--mui-palette-primary-main) 40%, transparent);
 }

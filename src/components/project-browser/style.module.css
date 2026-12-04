@@ -70,6 +70,13 @@ th.center {
   width: 100%;
   height: auto;
   object-fit: contain;
+  border: 1px solid var(--mui-palette-divider);
+  border-radius: 8px;
+}
+
+/* The previews have a white background, so they are dimmed in the dark scheme */
+html[data-dark] .preview-img {
+  filter: brightness(0.9);
 }
 
 .col-analyses {
@@ -104,6 +111,24 @@ th.center {
   align-items: center;
 }
 
+/* The pages every project has (overview, trajectory, downloads), tinted with the host colour apart from the analyses */
+.analysis.page {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--mui-palette-primary-main) 14%, transparent);
+}
+
+.analysis.page:hover {
+  background-color: color-mix(in srgb, var(--mui-palette-primary-main) 22%, transparent);
+}
+
+html[data-dark] .analysis.page {
+  background-color: color-mix(in srgb, var(--mui-palette-primary-main) 26%, transparent);
+}
+
+html[data-dark] .analysis.page:hover {
+  background-color: color-mix(in srgb, var(--mui-palette-primary-main) 34%, transparent);
+}
+
 .analyses-container {
   display: flex;
   flex-wrap: wrap;
@@ -121,4 +146,26 @@ th.center {
 .small {
   color: var(--mui-palette-text-secondary);
   font-size: small;
+}
+
+/* Marks the projects which are not published yet, outside the accession link */
+.unpublished {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--mui-palette-border-strong);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 18px;
+  letter-spacing: 0.3px;
+  color: var(--mui-palette-text-secondary);
+}
+
+/* The whole row opens the project */
+.project-row {
+  cursor: pointer;
+}
+
+.project-row:hover {
+  background-color: var(--mui-palette-action-hover);
 }

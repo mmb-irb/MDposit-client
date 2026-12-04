@@ -18,6 +18,7 @@ import {
   AccordionSummary,
   AccordionDetails,
   Typography,
+  Link,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 
@@ -38,6 +39,9 @@ import Loading from '../../../components/loading'; // Displays an animated "load
 const queryFields = HOST_CONFIG.queryFields;
 const optionsField = HOST_CONFIG.optionsField;
 const availableFields = HOST_CONFIG.availableFields;
+
+// Checkbox lists longer than this show only their most frequent options until the user asks for all
+const SHORT_LIST_LENGTH = 8;
 
 // Set a regular expression for numeric values
 const NUMERIC_REGEXP = new RegExp(/[0-9+-.,]*/);
@@ -212,6 +216,8 @@ const CustomSearch = () => {
   // State to track expanded accordions
   const [expandedCategory, setExpandedCategory] = useState({});
   const [expandedFields, setExpandedFields] = useState({});
+  // Fields whose checkbox list is shown in full
+  const [showAllOptions, setShowAllOptions] = useState({});
 
   // Initialize expanded state based on URL query
   const initializeExpandedState = (queryFields, query, defaultOpen = false) => {
@@ -326,10 +332,12 @@ const CustomSearch = () => {
   // Here is where queries are built by the user
   return (
     <Card className={style.tall}>
-      <CardContent style={{ paddingLeft: '0' }}>
+      <CardContent className={style.content}>
         <div className={style.advanced}>Use the <b>search</b> menu to create a specific query.
-        Go to{' '} <a href="/#/advanced-search">advanced search</a> for a most complex query.
+        Go to{' '} <a href="/#/advanced-search">advanced search</a> for a more complex query.
         </div>
+        {/* Only the filters scroll, below the text above */}
+        <div className={style.filters}>
         {Object.entries(queryFields).map(([category, fields], c) => {
           return (
             <Accordion 
@@ -342,7 +350,7 @@ const CustomSearch = () => {
               <AccordionSummary 
                 className={style.categorySummary}
               >
-                <Typography variant='h6' >{category}</Typography>
+                <Typography variant='h6' className={style.categoryTitle}>{category}</Typography>
               </AccordionSummary>
               <AccordionDetails className={style.section}>
                 <div>
@@ -384,30 +392,48 @@ const CustomSearch = () => {
                               if (!fieldData) return null;
                               // If the field values are set to be selectable as checkboxes
                               if (field.checkbox) {
-                                // For each entry generate a checkbox
+                                // For each entry generate a checkbox, the most frequent first
                                 const entries = Object.entries(fieldData).sort(([aKey, aCount], [bKey, bCount]) => bCount - aCount);
-                                return entries.map(([option, count], i) => {
-                                  // Check if this option is selected from the URL query
-                                  const isChecked = !!(currentQuery[field.path] && 
-                                    Array.isArray(currentQuery[field.path]) && 
-                                    currentQuery[field.path].includes(option));
-                                  
-                                  return (
+                                // Check if this option is selected from the URL query
+                                const isChecked = option => !!(currentQuery[field.path] &&
+                                  Array.isArray(currentQuery[field.path]) &&
+                                  currentQuery[field.path].includes(option));
+                                // Long lists show their first options, and any selected one, until the user asks for all
+                                const showAll = !!showAllOptions[field.path];
+                                const shownEntries = showAll ? entries
+                                  : entries.filter(([option], i) => i < SHORT_LIST_LENGTH || isChecked(option));
+                                return (<>
+                                  {shownEntries.map(([option, count]) => (
                                     <FormControlLabel
-                                      key={i}
+                                      key={option}
                                       onChange={() => updateQueryValue(field.path, option, { isArray: true })}
                                       control={
                                         <Checkbox
-                                          checked={isChecked}
-                                          style={{ color: theme.vars.palette.text.secondary, padding: '4px 9px' }}
+                                          checked={isChecked(option)}
+                                          size="small"
+                                          style={{ color: theme.vars.palette.text.secondary, padding: '3px 8px 3px 9px' }}
                                           inputProps={{ 'data-key': option }}
                                         />
                                       }
-                                      label={`${formatOptionLabel(option)} (${count})`}
+                                      label={<>
+                                        <span>{formatOptionLabel(option)}</span>
+                                        <span className={style.count}>({count})</span>
+                                      </>}
+                                      className={style.option}
                                       style={{ color: theme.vars.palette.text.primary }}
                                     />
-                                  );
-                                });
+                                  ))}
+                                  {entries.length > SHORT_LIST_LENGTH && (
+                                    <Link
+                                      component="button"
+                                      underline="hover"
+                                      className={style.more}
+                                      onClick={() => setShowAllOptions({ ...showAllOptions, [field.path]: !showAll })}
+                                    >
+                                      {showAll ? 'Show fewer' : `Show all ${entries.length}`}
+                                    </Link>
+                                  )}
+                                </>);
                               }
                               else {
                                 const options = Object.entries(fieldData).map(
@@ -558,6 +584,7 @@ const CustomSearch = () => {
             </Accordion>
           );
         })}
+        </div>
       </CardContent>
     </Card>
   );
