@@ -44,9 +44,11 @@
   text-align: center;
 }
 
+/* Column headers in the secondary text colour */
 th.center {
   min-width: 7em;
-  padding:0;
+  padding: 8px 0;
+  color: var(--mui-palette-text-secondary);
 }
 
 /* Fixed column widths */
@@ -129,7 +131,10 @@ html[data-dark] .analysis.page:hover {
   background-color: color-mix(in srgb, var(--mui-palette-primary-main) 34%, transparent);
 }
 
+/* Above the link that covers the row, so the analyses keep their own targets */
 .analyses-container {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   /* gap: 0.2rem; */
@@ -161,11 +166,17 @@ html[data-dark] .analysis.page:hover {
   color: var(--mui-palette-text-secondary);
 }
 
-/* The whole row opens the project */
+/* The whole row opens the project: the accession link covers it */
 .project-row {
-  cursor: pointer;
+  position: relative;
 }
 
 .project-row:hover {
   background-color: var(--mui-palette-action-hover);
+}
+
+.row-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }

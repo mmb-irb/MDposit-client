@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import cn from 'classnames';
 import { TableCell, Chip } from '@mui/material';
 import AnimatedTableRow from '../animated-table-row';
@@ -17,7 +17,6 @@ const HIDDEN_DIRECTIONS = new Set(['pbcontacts', 'provenance']);
 const PAGE_DIRECTIONS = new Set(['overview', 'trajectory', 'files']);
 
 const Row = ({ projectData, highlight, index, previewUrl }) => {
-  const navigate = useNavigate();
   // Parse the project data using the project manager
   const project = new Project(projectData);
   // Harvest data from the project object
@@ -45,23 +44,18 @@ const Row = ({ projectData, highlight, index, previewUrl }) => {
     </AnimatedTableRow>
   );
 
-  // Clicking anywhere in the row opens the project, unless the click is on one of its links or selects text
-  const openProject = event => {
-    if (event.target.closest('a') || window.getSelection().toString()) return;
-    navigate(`/id/${accession || identifier}/overview`);
-  };
-
   // Returns a table with multiple rows
   // The 3 first rows: accession, PDB accession and name are searchable. Search text is highlighted when found
   return (
     <AnimatedTableRow
       index={index}
       className={cn(style['project-row'], { [style['not-published']]: !published })}
-      onClick={openProject}
     >
       {/* accession */}
       <TableCell className={`${style.center} ${style['col-accession']}`}>
+        {/* The link covers the whole row, so the whole row opens the project and shows where it leads */}
         <Link
+          className={style['row-link']}
           to={{
             pathname: `/id/${accession || identifier}/overview`,
             // We pass the selected project data so there is no need to query it again

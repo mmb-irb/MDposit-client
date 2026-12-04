@@ -1,24 +1,36 @@
-/* The card fills its container (the browse column or the drawer): the text stays and the filters scroll below it */
+/* The card fills its container (the browse column or the drawer), and the filters scroll below their text */
 .tall {
   display: flex;
   flex-direction: column;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   min-height: 0;
   box-shadow: none;
+  /* MUI cards clip their content, which would stop the filters from sticking */
+  overflow: visible;
 }
 
+/* No side padding: the lines between filters set their own margins */
 .content {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
   padding-left: 0;
+  padding-right: 0;
 }
 
 .filters {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+}
+
+/* In the browse column the filters stay in view while the results scroll, as tall as the window */
+.sticky {
+  position: sticky;
+  top: 8px;
+  flex: none;
+  height: calc(100vh - 16px);
 }
 
 /* A slim scrollbar, without arrows */
@@ -45,18 +57,44 @@
 .advanced {
   flex: none;
   font-size: 14px;
-  padding: 0 0 16px 16px;
+  padding: 0 16px 16px;
 }
 
-/* Sections are separated by a line, without a shadow of their own */
+/* Sections are separated by a line, without a shadow of their own, and the first one has one above too while closed */
+/* The lines between sections stop 16 px from both sides of the column, and those between filters 10 px further in */
 .category {
-  border-bottom: 1px solid var(--mui-palette-divider);
   box-shadow: none;
   background: none;
 }
 
+.category::before {
+  display: none;
+}
+
+.category::after,
+.category:first-of-type::before {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  opacity: 1;
+  background-color: var(--mui-palette-divider);
+}
+
+.category:first-of-type::before {
+  top: 0;
+  bottom: auto;
+}
+
+.category:first-of-type:global(.Mui-expanded)::before {
+  display: none;
+}
+
 .categoryTitle {
-  font-size: 15px;
+  font-size: 18px;
   line-height: 24px;
 }
 
@@ -91,16 +129,33 @@
   padding-right: 0.3em;
 }
 
-.accordion{
+.accordion {
   box-shadow: none;
+  background: none;
   margin-left: 10px;
 }
 
+.accordion::before {
+  left: 16px;
+  right: 26px;
+}
+
+/* MUI hides the lines around an open accordion, but they also separate an open filter from its neighbours */
+.accordion:global(.Mui-expanded)::before {
+  opacity: 1;
+}
+
+.accordion:global(.Mui-expanded) + .accordion:global(.Mui-expanded)::before {
+  display: block;
+}
+
 /* The summary is a button, which does not inherit the page font */
+/* Filter names are a step above their options (14 px) and below the section titles (18 px) */
 .summary {
   cursor: pointer;
   min-height: 0;
-  font: var(--mui-font-body2);
+  font: var(--mui-font-body1);
+  font-size: 15px;
 }
 
 .summary > div {
@@ -115,10 +170,11 @@
   padding: 0;
 }
 
+/* The inputs of a filter start where its name does */
 .aligned {
   display: flex;
   align-items: center;
-  margin: 0.5em;
+  margin: 0.5em 8px 0.5em 16px;
 }
 
 .button {
@@ -160,4 +216,18 @@
   margin-top: 6px;
   font-size: 13px;
   font-weight: 500;
+}
+
+/* The text inside a filter is no bigger than the filter name */
+/* A common width, so the inputs of a range line up */
+.rangeLabel {
+  flex: none;
+  width: 88px;
+  padding: 3px 3px 3px 0;
+  white-space: nowrap;
+  font: var(--mui-font-body2);
+}
+
+.listbox {
+  font: var(--mui-font-body2);
 }

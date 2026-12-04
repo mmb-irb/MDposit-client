@@ -147,7 +147,9 @@ export const isCurrentLocation = (url, currentLocation) => {
 const NA_TAG = 'Not defined';
 
 // Advanced search page
-const CustomSearch = () => {
+// With sticky, the filters stay in view while the page scrolls (the browse column)
+// Otherwise they fill the space left below their text (the drawer)
+const CustomSearch = ({ sticky = false }) => {
   const theme = useTheme();
 
   // Get access to the history so wen can redirect the user later
@@ -337,7 +339,7 @@ const CustomSearch = () => {
         Go to{' '} <a href="/#/advanced-search">advanced search</a> for a more complex query.
         </div>
         {/* Only the filters scroll, below the text above */}
-        <div className={style.filters}>
+        <div className={sticky ? `${style.filters} ${style.sticky}` : style.filters}>
         {Object.entries(queryFields).map(([category, fields], c) => {
           return (
             <Accordion 
@@ -446,6 +448,7 @@ const CustomSearch = () => {
                                       options={options}
                                       getOptionLabel={option => option.label}
                                       renderOption={(props, option) => <li {...props}>{option.label + ' (' + option.count + ')'}</li>}
+                                      slotProps={{ listbox: { className: style.listbox } }}
                                       sx={{ width: '50vh' }}
                                       clearOnBlur={false}
                                       value={currentQuery[field.path] ? 
@@ -498,7 +501,7 @@ const CustomSearch = () => {
                                 
                                 return (<>
                                   <div className={style.aligned}>
-                                    <span style={{padding: '3px'}}>Greater than</span>
+                                    <span className={style.rangeLabel}>Greater than</span>
                                     <TextField
                                       title={'Type here the value for the specified field'}
                                       value={minValue}
@@ -521,7 +524,7 @@ const CustomSearch = () => {
                                     />
                                   </div>
                                   <div className={style.aligned}>
-                                    <span style={{padding: '3px'}}>Lower than</span>
+                                    <span className={style.rangeLabel}>Lower than</span>
                                     <TextField
                                       title={'Type here the value for the specified field'}
                                       value={maxValue}
@@ -549,7 +552,7 @@ const CustomSearch = () => {
                               else if (field.type === 'date') {
                                 return (<>
                                   <div className={style.aligned}>
-                                    <span style={{padding: '3px'}}>From</span>
+                                    <span className={style.rangeLabel}>From</span>
                                     <TextField
                                       type="date"
                                       value={currentQuery[field.path]?.min || ''}
@@ -560,7 +563,7 @@ const CustomSearch = () => {
                                     />
                                   </div>
                                   <div className={style.aligned}>
-                                    <span style={{padding: '3px'}}>To</span>
+                                    <span className={style.rangeLabel}>To</span>
                                     <TextField
                                       type="date"
                                       value={currentQuery[field.path]?.max || ''}

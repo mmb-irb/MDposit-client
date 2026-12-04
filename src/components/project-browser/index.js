@@ -189,18 +189,18 @@ const ProjectBrowser = ({ internalFilters }) => {
                 DEFAULT_PAGE={DEFAULT_PAGE}
                 />
                 <TableRow>
-                <TableCell className={style.center}>accession
+                <TableCell className={style.center}>Accession
                     <Button className={style.sort} onClick={() => onClickHeaderSorter('accession')}>
                     {sorting.field === 'accession' ? (sorting.direction === 'asc' ? "▲" : "▼") : "⋮"}
                     </Button>
                 </TableCell>
-                <TableCell className={style.center}>name
+                <TableCell className={style.center}>Name
                     <Button className={style.sort} onClick={() => onClickHeaderSorter('name')}>
                     {sorting.field === 'name' ? (sorting.direction === 'asc' ? "▲" : "▼") : "⋮"}
                     </Button>
                 </TableCell>
-                <TableCell className={style.center}>preview</TableCell>
-                <TableCell className={style.center}>analyses</TableCell>
+                <TableCell className={style.center}>Preview</TableCell>
+                <TableCell className={style.center}>Analyses</TableCell>
                 </TableRow>
             </TableHead>
             {/* Table body with the content, which is defined above in the Row constant */}

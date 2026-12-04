@@ -216,12 +216,10 @@ const Browse = () => {
   const [ filtersOpen, setFiltersOpen ] = useState(false);
   // When success
   return (
-    <Card>
+    <Card className={style.card}>
       <CardContent className={style.browser}>
         {!isNarrow && <div className={style['left-bar']}>
-          <div className={style['left-fill']}>
-            <CustomSearch />
-          </div>
+          <CustomSearch sticky />
         </div>}
         <div className={style['right-bar']}>
           <div className={style.search}>

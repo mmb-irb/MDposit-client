@@ -1,22 +1,20 @@
+/* MUI cards clip their content, which would stop the filters from sticking */
+.card {
+  overflow: visible;
+}
+
 .browser {
   display: flex;
   align-items: flex-start; /* align items to the top */
   padding-left: 0;
 }
 
-/* The filters column is as tall as the results, or 70% of the screen if they are shorter, */
-/* and the filters scroll inside it: its content is taken out of the flow so it does not set the height */
+/* The filters column runs along the results, so the filters can stay in view down to their end */
 .left-bar {
   flex: none;
   width: 260px;
+  margin-right: 16px;
   align-self: stretch;
-  position: relative;
-  min-height: 70vh;
-}
-
-.left-fill {
-  position: absolute;
-  inset: 0;
   display: flex;
   flex-direction: column;
 }
