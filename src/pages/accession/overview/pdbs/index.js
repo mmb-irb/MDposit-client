@@ -19,6 +19,7 @@ import LazyImg from 'src/components/lazy-img';
 import { DecoratedList, DecoratedListItem } from 'src/components/decorated-list';
 // Import other tools
 import https from 'https-browserify';
+import { getReferenceFileUrl } from 'src/utils/reference-manager';
 
 const COMMA_SEPARATOR = /\s*,\s*/;
 
@@ -91,10 +92,11 @@ const PdbsOverview = () => {
                 const organisms = reference.organisms ||  Array.from(
                     new Set((reference.organism || '').split(COMMA_SEPARATOR)),
                 ).filter(organism => organism); // Remove empty organism strings
-                // Set the url to get the pdb image
-                const lowerPdb = pdbId.toLowerCase();
-                const imgSrc = pdbId &&
-                    `https://cdn.rcsb.org/images/structures/${lowerPdb.substr(1, 2)}/${lowerPdb}/${lowerPdb}_assembly-1.jpeg`;
+                // Use the pdb image stored in our database
+                // Old references have no image so then we get it from the PDBe, as the workflow does
+                const imgSrc = reference.image
+                    ? getReferenceFileUrl('pdbs', pdbId, reference.image)
+                    : `https://www.ebi.ac.uk/pdbe/static/entry/${pdbId.toLowerCase()}_assembly_1_chain_front_image-800x800.png`;
                 // Get the PDBBind URL from the RCSB data
                 const PDBBindExists  = pdbBindInfo[pdbId];
                 return (

@@ -63,12 +63,11 @@ const ENDPOINTS = {
   mutations: ['references'],
   epitopes: ['references'],
   populations: [`files/populations.json`],
-  'ligand-descriptors': ['references'],
-  ligands: ['analyses/ligands'],
   dihenergies: ['analyses/dihenergies'],
   allostery: ['analyses/allostery'],
   'chemical-shifts': ['analyses/chemshifts'],
   provenance: [],
+  pbcontacts: [],
 }
 
 // Set a flag for the subpages that are not implemented yet

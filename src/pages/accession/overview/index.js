@@ -37,8 +37,9 @@ import {
   HOST_CONFIG,
   BASE_VERSIONED_PATH,
   BASE_PATH_PROJECTS,
-  SCREENSHOT_FILENAME,
+  SCREENSHOT_STEM,
 } from '../../../utils/constants';
+import { findScreenshot } from '../../../utils/screenshots';
 import useAPI from 'src/hooks/use-api';
 
 const Overview = React.memo(() => {
@@ -60,8 +61,10 @@ const Overview = React.memo(() => {
   } = useContext(ProjectCtx);
 
   // Set the URL of the current MD screenshot, only if the MD has one
-  const screenshotUrl = files && files.includes(SCREENSHOT_FILENAME)
-    ? `${BASE_PATH_PROJECTS}/${accessionAndMdNumber}/files/${SCREENSHOT_FILENAME}`
+  // Prefer the webp screenshot and fall back to the jpg one
+  const screenshotFilename = findScreenshot(SCREENSHOT_STEM, files);
+  const screenshotUrl = screenshotFilename
+    ? `${BASE_PATH_PROJECTS}/${accessionAndMdNumber}/files/${screenshotFilename}`
     : null;
 
   // Get the node full name, which only exists in the global API

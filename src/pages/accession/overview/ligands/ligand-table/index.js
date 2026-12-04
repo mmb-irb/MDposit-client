@@ -75,7 +75,7 @@ const LigandTable = ({ ligandReference }) => {
           <TableHead>
             <TableRow>
               <TableCell sx={{ fontWeight: "bold", padding: "5px", textAlign: "center" }}>Descriptor</TableCell>
-              <TableCell sx={{ fontWeight: "bold", padding: "5px", textAlign: "center" }}>Valor</TableCell>
+              <TableCell sx={{ fontWeight: "bold", padding: "5px", textAlign: "center" }}>Value</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
