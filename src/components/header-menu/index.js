@@ -4,19 +4,24 @@ import { Link, useLocation } from 'react-router';
 // Import MUI components
 import {
     Button,
+    IconButton,
     Popper,
     Grow,
     Paper,
+    Menu,
     MenuList,
     MenuItem,
     ListItemIcon,
+    ListSubheader,
+    Divider,
 } from '@mui/material';
 // Import MUI icons
 import {
     Public as PublicIcon,
-    Home as HomeIcon,
     Search as SearchIcon,
-    ChevronRight as ChevronRightIcon,
+    Code as CodeIcon,
+    OpenInNew as OpenInNewIcon,
+    Menu as MenuIcon,
     Timeline as TimelineIcon,
     BarChart as BarChartIcon,
     Info as InfoIcon,
@@ -34,88 +39,93 @@ import {
 import { BASE_PATH, HOST_CONFIG, MDPOSIT_URL } from '../../utils/constants';
 // Import CSS style
 import style from './style.module.css';
-import { alpha, useTheme, useColorScheme } from '@mui/material/styles';
+import { useColorScheme } from '@mui/material/styles';
+
+// The pages grouped under the Data and About dropdowns, which the narrow window menu lists too
+const DATA_PAGES = [
+    { dir: 'statistics', label: 'Statistics', Icon: BarChartIcon },
+    !HOST_CONFIG.singleCollection && { dir: 'collections', label: 'Collections', Icon: AssignmentIcon },
+    { dir: 'meta', label: 'Meta-analysis', Icon: TimelineIcon },
+].filter(Boolean);
+const ABOUT_PAGES = [
+    { dir: 'documents', label: 'Documents', Icon: ArticleIcon },
+    // { dir: 'software', label: 'Software', Icon: DataObjectIcon },
+    { dir: 'help', label: 'Help', Icon: HelpIcon },
+    { dir: 'contact', label: 'Contact', Icon: MailIcon },
+];
+const API_DOCS_URL = `${BASE_PATH}docs/`;
 
 // Render all buttons in the superior header and manage the user redirection when they are clicked
+// The pages of this node sit on the left (the logo links home), the links out of it and the colour scheme switch on the right
+// In narrow windows the links out show only their icons, and in narrower ones every entry moves to a single menu
 const HeaderMenu = () => {
     // Set states to control if buton panels are open or closed
     const [ isDataOpen, openData ] = useState(false);
     const [ isAboutOpen, openAbout ] = useState(false);
-    // Set references for the buttos which open panels, so we can further anchor the pop up menus
+    const [ isMenuOpen, openMenu ] = useState(false);
+    // Set references for the boxes around the buttons which open panels, so we can further anchor the pop up menus
+    // These boxes take the whole header height, so the panels open right below the header
     const dataRef = useRef();
     const aboutRef = useRef();
+    const menuRef = useRef();
     // Read the location through the router (instead of window.location.hash directly) so this
     // component re-renders, and the active-tab highlighting updates, on every client-side navigation
     const { pathname } = useLocation();
     const isCurrent = useCallback(dir => pathname.endsWith(dir), [ pathname ]);
-    const isHomeCurrent = pathname === '/';
     // Whether one of the pages grouped under the Data/About dropdowns is the current page
-    const isDataCurrent = isCurrent('statistics') || (!HOST_CONFIG.singleCollection && isCurrent('collections')) || isCurrent('meta');
-    const isAboutCurrent = isCurrent('documents') || isCurrent('help') || isCurrent('contact');
-    // Get the provided theme
-    const theme = useTheme();
+    const isDataCurrent = DATA_PAGES.some(page => isCurrent(page.dir));
+    const isAboutCurrent = ABOUT_PAGES.some(page => isCurrent(page.dir));
     // Get the colour scheme (light or dark), which MUI keeps in the local storage
     const { colorScheme, setMode } = useColorScheme();
     const isDark = colorScheme === 'dark';
-    // Set some style-related values
-    const primaryColor = 'var(--header-light)';
-    const secondaryColor = 'var(--header-dark)';
-    const contrastText = theme.palette.secondary.contrastText;
-    const selectedTabStyle = {  color: contrastText, backgroundColor: secondaryColor };
-    const normalTabStyle= { color: contrastText };
+    const switchMode = () => setMode(isDark ? 'light' : 'dark');
+    const switchLabel = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+    const ModeIcon = isDark ? LightModeIcon : DarkModeIcon;
+    const closeMenu = () => openMenu(false);
+    // Set the classes of a button, which mark the current page and the open panel
+    const buttonClass = (current, open) => [ style.button, current && style.current, open && style.open ].filter(Boolean).join(' ');
+    const itemClass = dir => isCurrent(dir) ? `${style.item} ${style.current}` : style.item;
+    // Set the menu items of some pages, which close their menu when clicked
+    const pageItems = (pages, close) => pages.map(({ dir, label, Icon }) => (
+        <MenuItem key={dir} onClick={close} component={Link} to={`/${dir}`} className={itemClass(dir)}>
+            <ListItemIcon>
+                <Icon fontSize="small" />
+            </ListItemIcon>
+            {label}
+        </MenuItem>
+    ));
     // Set components in the menu
     return (<menu className={style.menu}>
-        <div className={style.main}>
-            {!HOST_CONFIG.global && <Button
-                component={"a"}
-                color="inherit"
-                href={MDPOSIT_URL}
-                target={"_blank"}
-                startIcon={<PublicIcon />}
-                className={`${style.button} ${style.global}`}
-                style={normalTabStyle}
-                variant='outlined'
-            >
-                Global
-            </Button>}
-            <Button
-                component={Link}
-                color="inherit"
-                to="/"
-                startIcon={<HomeIcon />}
-                className={style.button}
-                style={(isHomeCurrent && selectedTabStyle) || normalTabStyle}
-            >
-                Home
-            </Button>
+        <div className={style.group}>
             <Button
                 component={Link}
                 color="inherit"
                 to="/browse"
                 startIcon={<SearchIcon />}
-                className={style.button}
-                style={(isCurrent('browse') && selectedTabStyle) || normalTabStyle}
+                className={buttonClass(isCurrent('browse'))}
             >
                 Browse
             </Button>
-
-            <Button
-                color="inherit"
-                startIcon={<StorageIcon />}
-                endIcon={<ArrowDropDownIcon style={{ marginLeft: '-4px' }} />}
-                className={style.button}
-                style={(isDataCurrent && selectedTabStyle) || normalTabStyle}
+            <div
+                className={style.anchor}
                 ref={dataRef}
                 onMouseEnter={() => openData(true)}
                 onMouseLeave={() => openData(false)}
             >
-                Data
-            </Button>
+                <Button
+                    color="inherit"
+                    startIcon={<StorageIcon />}
+                    endIcon={<ArrowDropDownIcon />}
+                    className={buttonClass(isDataCurrent, isDataOpen)}
+                >
+                    Data
+                </Button>
+            </div>
             <Popper
                 open={isDataOpen}
                 anchorEl={dataRef.current}
                 transition
-                placement={'bottom'}
+                placement={'bottom-start'}
                 className={style.popper}
                 onMouseEnter={() => openData(true)}
                 onMouseLeave={() => openData(false)}
@@ -123,79 +133,36 @@ const HeaderMenu = () => {
                 {({ TransitionProps }) => (
                 <Grow
                     {...TransitionProps}
-                    style={{ transformOrigin: 'center top' }}
+                    style={{ transformOrigin: 'left top' }}
                 >
-                    <Paper sx={{ backgroundColor: primaryColor }}>
-                        <MenuList sx={{ color: contrastText }}>
-                            <MenuItem
-                                onClick={() => openData(false)}
-                                component={Link}
-                                to="/statistics"
-                                // If this is the current tab then use a different style
-                                style={(isCurrent("statistics") && selectedTabStyle) || null}
-                            >
-                                <ListItemIcon >
-                                    <BarChartIcon fontSize="small" sx={{ color: contrastText }} />
-                                </ListItemIcon>
-                                Statistics
-                            </MenuItem>
-                            {!HOST_CONFIG.singleCollection && <MenuItem
-                                onClick={() => openData(false)}
-                                component={Link}
-                                to="/collections"
-                                // If this is the current tab then use a different style
-                                style={(isCurrent("collections") && selectedTabStyle) || normalTabStyle}
-                            >
-                                <ListItemIcon >
-                                    <AssignmentIcon fontSize="small" sx={{ color: contrastText }} />
-                                </ListItemIcon>
-                                Collections
-                            </MenuItem>}
-                            <MenuItem
-                                onClick={() => openData(false)}
-                                component={Link}
-                                to="/meta"
-                                // If this is the current tab then use a different style
-                                style={(isCurrent("meta") && selectedTabStyle) || normalTabStyle}
-                            >
-                                <ListItemIcon >
-                                    <TimelineIcon fontSize="small" sx={{ color: contrastText }} />
-                                </ListItemIcon>
-                                Meta-analysis
-                            </MenuItem>
+                    <Paper elevation={8} className={style.dropdown}>
+                        <MenuList>
+                            {pageItems(DATA_PAGES, () => openData(false))}
                         </MenuList>
                     </Paper>
                 </Grow>
                 )}
             </Popper>
-            <Button
-                component="a"
-                color="inherit"
-                href={`${BASE_PATH}docs/`}
-                target={"_blank"}
-                startIcon={<ChevronRightIcon />}
-                className={style.button}
-                style={normalTabStyle}
-            >
-                REST API
-            </Button>
-            <Button
-                color="inherit"
-                startIcon={<InfoIcon />}
-                endIcon={<ArrowDropDownIcon style={{ marginLeft: '-4px' }} />}
-                className={style.button}
-                style={(isAboutCurrent && selectedTabStyle) || normalTabStyle}
+            <div
+                className={style.anchor}
                 ref={aboutRef}
                 onMouseEnter={() => openAbout(true)}
                 onMouseLeave={() => openAbout(false)}
             >
-                About
-            </Button>
+                <Button
+                    color="inherit"
+                    startIcon={<InfoIcon />}
+                    endIcon={<ArrowDropDownIcon />}
+                    className={buttonClass(isAboutCurrent, isAboutOpen)}
+                >
+                    About
+                </Button>
+            </div>
             <Popper
                 open={isAboutOpen}
                 anchorEl={aboutRef.current}
                 transition
-                placement={'bottom'}
+                placement={'bottom-start'}
                 className={style.popper}
                 onMouseEnter={() => openAbout(true)}
                 onMouseLeave={() => openAbout(false)}
@@ -203,70 +170,113 @@ const HeaderMenu = () => {
                 {({ TransitionProps }) => (
                 <Grow
                     {...TransitionProps}
-                    style={{ transformOrigin: 'center top' }}
+                    style={{ transformOrigin: 'left top' }}
                 >
-                    <Paper sx={{ backgroundColor: primaryColor }}>
-                        <MenuList sx={{ color: contrastText }}>
-                            <MenuItem
-                                onClick={() => openAbout(false)}
-                                component={Link}
-                                to="/documents"
-                                style={(isCurrent("documents") && selectedTabStyle) || normalTabStyle}
-                            >
-                                <ListItemIcon >
-                                    <ArticleIcon fontSize="small" sx={{ color: contrastText }} />
-                                </ListItemIcon>
-                                Documents
-                            </MenuItem>
-                            {/* <MenuItem
-                                onClick={() => openAbout(false)}
-                                component={Link}
-                                to="/software"
-                                style={(isCurrent("software") && selectedTabStyle) || normalTabStyle}
-                            >
-                                <ListItemIcon >
-                                    <DataObjectIcon fontSize="small" sx={{ color: contrastText }} />
-                                </ListItemIcon>
-                                Software
-                            </MenuItem> */}
-                            <MenuItem
-                                onClick={() => openAbout(false)}
-                                component={Link}
-                                to="/help"
-                                style={(isCurrent("help") && selectedTabStyle) || normalTabStyle}
-                            >
-                                <ListItemIcon>
-                                    <HelpIcon fontSize="small" sx={{ color: contrastText }} />
-                                </ListItemIcon>
-                                Help
-                            </MenuItem>
-                            <MenuItem
-                                onClick={() => openAbout(false)}
-                                component={Link}
-                                to="/contact"
-                                style={(isCurrent("contact") && selectedTabStyle) || normalTabStyle}
-                            >
-                                <ListItemIcon>
-                                    <MailIcon fontSize="small" sx={{ color: contrastText }} />
-                                </ListItemIcon>
-                                Contact
-                            </MenuItem>
-                            <MenuItem onClick={() => setMode(isDark ? 'light' : 'dark')}>
-                                <ListItemIcon>
-                                    {isDark
-                                        ? <LightModeIcon fontSize="small" sx={{ color: contrastText }} />
-                                        : <DarkModeIcon fontSize="small" sx={{ color: contrastText }} />}
-                                </ListItemIcon>
-                                {isDark ? 'Light mode' : 'Dark mode'}
-                            </MenuItem>
+                    <Paper elevation={8} className={style.dropdown}>
+                        <MenuList>
+                            {pageItems(ABOUT_PAGES, () => openAbout(false))}
                         </MenuList>
                     </Paper>
                 </Grow>
                 )}
             </Popper>
         </div>
+        <div className={`${style.group} ${style.right}`}>
+            <Button
+                component="a"
+                color="inherit"
+                href={API_DOCS_URL}
+                target={"_blank"}
+                startIcon={<CodeIcon />}
+                className={`${style.button} ${style.link}`}
+                title="REST API"
+            >
+                <span className={style.label}>REST API</span>
+                <OpenInNewIcon className={style.external} />
+            </Button>
+            {!HOST_CONFIG.global && <Button
+                component={"a"}
+                color="inherit"
+                href={MDPOSIT_URL}
+                target={"_blank"}
+                startIcon={<PublicIcon />}
+                className={`${style.button} ${style.link}`}
+                title="Global"
+            >
+                <span className={style.label}>Global</span>
+                <OpenInNewIcon className={style.external} />
+            </Button>}
+            <IconButton
+                color="inherit"
+                className={style.round}
+                onClick={switchMode}
+                title={switchLabel}
+                aria-label={switchLabel}
+            >
+                <ModeIcon fontSize="inherit" />
+            </IconButton>
+        </div>
+        {/* The single menu of narrow windows */}
+        <div className={style.compact}>
+            <div className={style.anchor} ref={menuRef}>
+                <IconButton
+                    color="inherit"
+                    className={`${style.round} ${isMenuOpen ? style.open : ''}`}
+                    onClick={() => openMenu(true)}
+                    title="Menu"
+                    aria-label="Menu"
+                    aria-haspopup="menu"
+                    aria-expanded={isMenuOpen}
+                >
+                    <MenuIcon fontSize="inherit" />
+                </IconButton>
+            </div>
+            <Menu
+                anchorEl={menuRef.current}
+                open={isMenuOpen}
+                onClose={closeMenu}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                // The page keeps its scrollbar, since the header reserves its room (scrollbar-gutter)
+                disableScrollLock
+                slotProps={{ paper: { className: `${style.dropdown} ${style.compactMenu}` } }}
+            >
+                <MenuItem onClick={closeMenu} component={Link} to="/browse" className={itemClass('browse')}>
+                    <ListItemIcon>
+                        <SearchIcon fontSize="small" />
+                    </ListItemIcon>
+                    Browse
+                </MenuItem>
+                <ListSubheader className={style.subheader}>Data</ListSubheader>
+                {pageItems(DATA_PAGES, closeMenu)}
+                <ListSubheader className={style.subheader}>About</ListSubheader>
+                {pageItems(ABOUT_PAGES, closeMenu)}
+                <Divider className={style.divider} />
+                <MenuItem onClick={closeMenu} component="a" href={API_DOCS_URL} target="_blank" className={style.item}>
+                    <ListItemIcon>
+                        <CodeIcon fontSize="small" />
+                    </ListItemIcon>
+                    REST API
+                    <OpenInNewIcon className={style.external} />
+                </MenuItem>
+                {!HOST_CONFIG.global && <MenuItem onClick={closeMenu} component="a" href={MDPOSIT_URL} target="_blank" className={style.item}>
+                    <ListItemIcon>
+                        <PublicIcon fontSize="small" />
+                    </ListItemIcon>
+                    Global
+                    <OpenInNewIcon className={style.external} />
+                </MenuItem>}
+                <Divider className={style.divider} />
+                <MenuItem onClick={() => { switchMode(); closeMenu(); }} className={style.item}>
+                    <ListItemIcon>
+                        <ModeIcon fontSize="small" />
+                    </ListItemIcon>
+                    {isDark ? 'Light mode' : 'Dark mode'}
+                </MenuItem>
+            </Menu>
+        </div>
     </menu>);
 }
-  
+
 
 export default HeaderMenu;

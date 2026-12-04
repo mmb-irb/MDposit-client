@@ -1,15 +1,55 @@
+/* MUI cards clip their content, which would stop the filters from sticking */
+.card {
+  overflow: visible;
+}
+
 .browser {
   display: flex;
   align-items: flex-start; /* align items to the top */
   padding-left: 0;
 }
 
+/* The filters column runs along the results, so the filters can stay in view down to their end */
 .left-bar {
-  width: 25%;
+  flex: none;
+  width: 260px;
+  margin-right: 16px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
 }
 
 .right-bar {
-  width: 75%;
+  flex: 1;
+  min-width: 0;
+}
+
+.filters-button {
+  flex: none;
+  margin-right: 1em;
+  border-color: var(--mui-palette-border-strong);
+}
+
+/* The filters scroll inside the drawer, below its title and their text */
+.drawer {
+  width: 300px;
+  overflow-y: hidden;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 0 16px;
+  font: var(--mui-font-subtitle1);
+  font-weight: 500;
+}
+
+/* Narrow windows (NARROW in index.js): the filters are in a drawer, so the results need their own left padding */
+@media (max-width: 899px) {
+  .browser {
+    padding-left: 16px;
+  }
 }
 .search {
   width: 100%;

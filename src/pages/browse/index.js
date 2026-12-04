@@ -17,7 +17,12 @@ import {
   MenuItem,
   InputLabel,
   FormControl,
+  Button,
+  Drawer,
+  IconButton,
+  useMediaQuery,
 } from '@mui/material';
+import { FilterList as FilterListIcon, Close as CloseIcon } from '@mui/icons-material';
 
 // Additional components
 import Card from '../../components/animated-card'; // The exceled parcels in which almost all features are based
@@ -68,6 +73,9 @@ const parseSorting = search => {
     })
     return sorting;
 };
+
+// Narrow windows show the filters in a drawer instead of a column (the same width as in style.module.css)
+const NARROW = '(max-width: 899px)';
 
 // Placeholder for when there is no option selected
 const ALL = 'All results';
@@ -203,15 +211,27 @@ const Browse = () => {
   const history = useNavigate();
   // Parse the location search, including all current query parameters
   const search = useMemo(() => parseLocationSearch(location.search), [location.search]);
+  // In narrow windows the filters are in a drawer, opened from a button next to the search bar
+  const isNarrow = useMediaQuery(NARROW, { noSsr: true });
+  const [ filtersOpen, setFiltersOpen ] = useState(false);
   // When success
   return (
-    <Card>
+    <Card className={style.card}>
       <CardContent className={style.browser}>
-        <div className={style['left-bar']}>
-          <CustomSearch /> {/* Add the CustomSearch component */}
-        </div>
+        {!isNarrow && <div className={style['left-bar']}>
+          <CustomSearch sticky />
+        </div>}
         <div className={style['right-bar']}>
           <div className={style.search}>
+            {isNarrow && <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<FilterListIcon />}
+              onClick={() => setFiltersOpen(true)}
+              className={style['filters-button']}
+            >
+              Filters
+            </Button>}
             <SearchBar />
             <OptionsFilter location={location} search={search} history={history} />
             <Sorter location={location} search={search} history={history}/>
@@ -219,6 +239,24 @@ const Browse = () => {
           <ProjectBrowser/>
         </div>
       </CardContent>
+      {isNarrow && <Drawer
+        anchor="left"
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        // Keep the filters, and what they show, while the drawer is closed
+        ModalProps={{ keepMounted: true }}
+        // The page keeps its scrollbar, since it reserves its room anyway (scrollbar-gutter)
+        disableScrollLock
+        slotProps={{ paper: { className: style.drawer } }}
+      >
+        <div className={style['drawer-head']}>
+          Filters
+          <IconButton onClick={() => setFiltersOpen(false)} title="Close" aria-label="Close the filters">
+            <CloseIcon />
+          </IconButton>
+        </div>
+        <CustomSearch />
+      </Drawer>}
     </Card>
   );
 };

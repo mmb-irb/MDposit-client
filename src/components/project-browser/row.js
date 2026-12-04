@@ -13,6 +13,8 @@ const na = 'Not available';
 
 // Directions which are not shown in the browser since they are not analyses
 const HIDDEN_DIRECTIONS = new Set(['pbcontacts', 'provenance']);
+// Directions which are pages of every project rather than analyses, coloured apart
+const PAGE_DIRECTIONS = new Set(['overview', 'trajectory', 'files']);
 
 const Row = ({ projectData, highlight, index, previewUrl }) => {
   // Parse the project data using the project manager
@@ -47,11 +49,13 @@ const Row = ({ projectData, highlight, index, previewUrl }) => {
   return (
     <AnimatedTableRow
       index={index}
-      className={cn({ [style['not-published']]: !published })}
+      className={cn(style['project-row'], { [style['not-published']]: !published })}
     >
       {/* accession */}
       <TableCell className={`${style.center} ${style['col-accession']}`}>
+        {/* The link covers the whole row, so the whole row opens the project and shows where it leads */}
         <Link
+          className={style['row-link']}
           to={{
             pathname: `/id/${accession || identifier}/overview`,
             // We pass the selected project data so there is no need to query it again
@@ -60,9 +64,9 @@ const Row = ({ projectData, highlight, index, previewUrl }) => {
         >
           <Highlight highlight={highlight}>
             {accession || identifier}
-            {!published && <div>(not published)</div>}
           </Highlight>
         </Link>
+        {!published && <div><span className={style.unpublished}>Unpublished</span></div>}
         {mdCount > 1 && <div className={style.small}>{`${mdCount} MDs`}</div>}
       </TableCell>
       {/* name */}
@@ -95,7 +99,7 @@ const Row = ({ projectData, highlight, index, previewUrl }) => {
               <Chip
                 key={direction}
                 clickable
-                className={style.analysis}
+                className={cn(style.analysis, { [style.page]: PAGE_DIRECTIONS.has(direction) })}
                 component={Link}
                 to={{
                   pathname: `/id/${accession || identifier}/${direction}`,

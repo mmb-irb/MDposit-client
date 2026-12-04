@@ -30,6 +30,17 @@
   font-size: 0.875rem;
 }
 
+/* As compact as the page number box next to it (MUI sets the select padding with three classes) */
+.pagination-select :global(.MuiSelect-select.MuiSelect-select.MuiInputBase-input) {
+  min-height: 0;
+  padding: 1px 20px 1px 6px;
+}
+
+.pagination-select :global(.MuiSelect-icon) {
+  right: 0;
+  font-size: 20px;
+}
+
 /* Collapses the fieldset notch that causes the white-dot artifact */
 .pagination-select :global(legend) {
   letter-spacing: 0;
@@ -40,6 +51,16 @@
   border: 1px solid var(--mui-palette-border-strong);
   border-radius: 4px;
   padding: 0 4px;
+}
+
+/* Hover and focus like the outlined inputs (search, selectors) */
+.pagination-page-input:hover {
+  border-color: var(--mui-palette-text-primary);
+}
+
+.pagination-page-input:global(.Mui-focused) {
+  border-color: var(--mui-palette-primary-main);
+  box-shadow: inset 0 0 0 1px var(--mui-palette-primary-main);
 }
 
 .pagination-page-input :global(input) {
