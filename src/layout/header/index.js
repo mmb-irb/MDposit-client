@@ -17,6 +17,7 @@ const logoLabel = HOST_CONFIG.logoLabel;
 // Create styled AppBar with gradient
 const GradientAppBar = styled(AppBar)(() => ({
   background: `linear-gradient(90deg, var(--header-main) 65%, var(--header-dark) 100%)`,
+  color: 'var(--header-text)',
 }));
 
 // Renders the logo and all the menu buttons next to it

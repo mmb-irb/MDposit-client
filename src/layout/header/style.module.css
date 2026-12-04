@@ -1,12 +1,14 @@
+/* The container takes the whole header height, so the menu can too */
 .toolbar {
   display: flex;
+  align-items: stretch;
   padding: 0;
 }
 
 /* Shares --content-max-width with Main so header content aligns with the page content below it */
 .container {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   width: 100%;
   max-width: var(--content-max-width);
   margin: 0 auto;
@@ -45,7 +47,7 @@
   font-family: Ubuntu;
   font-weight: 500;
   font-size: 18px;
-  color: var(--mui-palette-primary-contrastText);
+  color: var(--header-text);
   top: 36px;
   left: 81px;
   max-width: 109px;

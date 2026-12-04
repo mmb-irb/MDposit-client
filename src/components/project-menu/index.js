@@ -13,7 +13,6 @@ import {
   Typography,
   AppBar,
 } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import { Link } from 'react-router';
 
 // Load the project contexts
@@ -138,20 +137,22 @@ const ProjectMenu = ({ accessionAndMdNumber, subPage }) => {
     }
   }
 
-  // Get the provided theme
-  const theme = useTheme();
   const primaryColor = 'var(--header-main)';
   const primaryDarkColor = 'var(--header-dark)';
-  const secondaryColor = theme.palette.secondary.contrastText;
+  const textColor = 'var(--header-text)';
 
   // Set the style of the current selected tab
   const currentTabStyle = {
-    color: secondaryColor,
+    color: textColor,
     backgroundColor: primaryColor,
   };
+  // Every tab in the header text colour, at full opacity (inherit dims the unselected ones)
   const customTabsStyle = {
+    '& .MuiTab-root': {
+      opacity: 1,
+    },
     '& .MuiTabs-indicator': {
-      backgroundColor: theme.palette.secondary.contrastText,
+      backgroundColor: textColor,
     }
   };
   // Check if a string is found in the specified (by the 'index') dropTab links
@@ -165,11 +166,10 @@ const ProjectMenu = ({ accessionAndMdNumber, subPage }) => {
   // Return each of the menu tabs
   return (
     <AppBar position="sticky" 
-    className={style['overcome-parent']} sx={{background: `linear-gradient(90deg, ${primaryColor} 65%, ${primaryDarkColor} 100%)`}}>
+    className={style['overcome-parent']} sx={{background: `linear-gradient(90deg, ${primaryColor} 65%, ${primaryDarkColor} 100%)`, color: textColor}}>
       <Tabs
         value={subPage}
-        indicatorColor="secondary"
-        textColor="secondary"
+        textColor="inherit"
         variant="scrollable"
         scrollButtons="auto"
         sx={customTabsStyle}

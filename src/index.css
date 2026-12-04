@@ -21,16 +21,19 @@ html {
 }
 
 /* Header colours: the host colours, softened in dark mode so they do not glare against the dark page */
+/* Text on them is the primary's contrast text, and white on the softened colours, which are always dark */
 html {
   --header-main: var(--mui-palette-primary-main);
   --header-light: var(--mui-palette-primary-light);
   --header-dark: var(--mui-palette-primary-dark);
+  --header-text: var(--mui-palette-primary-contrastText);
 }
 
 html[data-dark] {
   --header-main: color-mix(in srgb, var(--mui-palette-primary-main) 40%, var(--mui-palette-background-default));
   --header-light: color-mix(in srgb, var(--mui-palette-primary-light) 40%, var(--mui-palette-background-default));
   --header-dark: color-mix(in srgb, var(--mui-palette-primary-dark) 40%, var(--mui-palette-background-default));
+  --header-text: var(--mui-palette-common-white);
 }
 
 *,
