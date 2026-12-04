@@ -56,8 +56,6 @@ const getRepoLinks = (repoBaseURL, notebooksDir = '') => {
     // Google Colab, which opens notebooks from GitHub only
     // Note that notebooks must be prepared to run in Colab, so sections must ask for it
     colabUrl: notebook => `https://colab.research.google.com/github/${repoBase}/blob/main/${notebooksDir}${notebook}`,
-    // Colab also opens the repository itself, where the user picks one of its notebooks
-    colabRepoUrl: `https://colab.research.google.com/github/${repoBase}`,
   };
   if (repoBaseURL.includes('gitlab')) return {
     url,
@@ -67,7 +65,6 @@ const getRepoLinks = (repoBaseURL, notebooksDir = '') => {
     jupyterUrl: notebook => `${url}/-/blob/main/${notebooksDir}${notebook}`,
     binderUrl: notebook => `https://mybinder.org/v2/git/${repoBaseURL}/main?urlpath=lab/tree/${notebooksDir}${notebook}`,
     colabUrl: null,
-    colabRepoUrl: null,
   };
   throw new Error(`Only GitHub and GitLab repositories are supported, not ${repoBaseURL}`);
 };
@@ -156,9 +153,6 @@ const BiobbBanner = ({ repo }) => (
       Notebooks, the environment and installation instructions are in the{' '}
       <TextLink name={'biobb_wf_mddb repository'} url={repo.url} />. More biobb workflows are available in
       the <TextLink name={'biobb tutorials'} url={BIOBB_TUTORIALS_URL} />.
-      {repo.colabRepoUrl && <div className={style.badges}>
-        <ReactMarkdown linkTarget="_blank">{`[${colabBadge}](${repo.colabRepoUrl})`}</ReactMarkdown>
-      </div>}
     </div>
   </div>
 );
