@@ -31,7 +31,7 @@ const HIDDEN_FIELDS = new Set([
 // Fields excluded from the constants section (too context-specific to be useful there)
 // Warnings are excluded since only some projects have them: a single kind of warning is not a constant
 const CONSTANTS_HIDDEN_FIELDS = new Set([
-    'metadata.AUTHORS', 'metadata.COLLECTIONS', 'published', 'metadata.GROUPS',
+    'metadata.AUTHORS', 'metadata.COLLECTIONS', 'published', 'metadata.GROUPS', 'metadata.PDBIDS',
     'metadata.WARNINGS.tag', 'mds.warnings.tag',
 ]);
 
