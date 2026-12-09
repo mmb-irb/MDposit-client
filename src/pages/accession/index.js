@@ -16,7 +16,7 @@ import ErrorBoundary from '../../components/error-boundary'; // Catch errors in 
 import Loading from '../../components/loading'; // Displays an animated "loading" circle
 import HeightHolder from '../../components/height-holder'; // Keeps the content height while loading
 import Info from '../../components/info';
-import LazyImg from 'src/components/lazy-img';
+import LogoImg from 'src/components/logo-img';
 
 import { docs } from '../help/documentation';
 
@@ -136,7 +136,7 @@ const AccessionHeader = ({ page, primaryDarkColor }) => {
       </Typography>
       {/* Main collection image */}
       {mainCollectionReference && <a href={`/#/collection/${mainCollectionId}`} target="_blank" rel="noreferrer noopener">
-        <LazyImg
+        <LogoImg
           src={mainCollectionReference.image} loading="lazy" alt={`Collection logo`}
           title={mainCollectionHoverText}
           style={{ width: 'auto', maxHeight: '2.6em' }}

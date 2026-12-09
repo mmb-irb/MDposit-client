@@ -24,6 +24,7 @@ import { prettyEnumerate } from '../../../utils/pretty-enumerate';
 // Import auxiliar components
 import Card from '../../../components/animated-card';
 import LazyImg from 'src/components/lazy-img';
+import LogoImg from 'src/components/logo-img';
 import { DecoratedList, DecoratedListItem } from 'src/components/decorated-list';
 // Import other components which are part of the overview
 import LigandsOverview from './ligands';
@@ -257,7 +258,7 @@ const Overview = React.memo(() => {
                       See collection
                     </Button>
                   </div>
-                  <LazyImg
+                  <LogoImg
                     src={collection.image} loading="lazy" alt={`Collection logo`}
                     style={{ maxWidth: '30%', height: 'auto', margin: '0 1em' }}
                   />
