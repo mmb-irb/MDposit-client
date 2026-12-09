@@ -44,6 +44,7 @@ import NGLViewer from '../ngl-viewer';
 
 // Hooks
 import useToggleState from '../../hooks/use-toggle-state';
+import useDarkBackground from '../../hooks/use-dark-background';
 import useViewerData from '../../hooks/use-viewer-data';
 import useBoxData from '../../hooks/use-box-data';
 
@@ -439,23 +440,13 @@ const ViewerWithControls = forwardRef(
     const [spinning, toggleSpinning] = useToggleState(false);
     const [smooth, setSmooth] = useState(true);
     const [showBox, toggleShowBox] = useToggleState(false);
-    // The viewer background follows the colour scheme of the page (dark mode) when this changes
-    // Otherwise it starts with the background the user chose last, or the one matching the scheme
+    // The viewer background follows the colour scheme of the page (dark mode)
+    // unless the user chose another background in that scheme
     const { colorScheme } = useColorScheme();
-    const isDark = colorScheme === 'dark';
-    const [darkBackground, toggleDarkBackground] = useToggleState(
-      useMemo(() => get('dark-background', isDark), []), // eslint-disable-line react-hooks/exhaustive-deps
-    );
+    const [darkBackground, toggleDarkBackground] = useDarkBackground(colorScheme === 'dark');
     useEffect(() => {
       if (onDarkBackgroundChange) onDarkBackgroundChange(darkBackground);
     }, [darkBackground, onDarkBackgroundChange]);
-    const previousIsDark = useRef(isDark);
-    useEffect(() => {
-      if (previousIsDark.current === isDark) return;
-      previousIsDark.current = isDark;
-      toggleDarkBackground(isDark);
-      setAsync('dark-background', isDark);
-    }, [isDark, toggleDarkBackground]);
     const [perspective, togglePerspective] = useToggleState(
       useMemo(() => get('perspective', false), []),
     );
