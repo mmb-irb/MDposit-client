@@ -148,7 +148,7 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
     // Reuse return query logic from custom-search
     const availableFields = HOST_CONFIG.availableFields;
     const queryFields = HOST_CONFIG.queryFields;
-    const returnQuery = buildReturnQuery(availableFields);
+    const returnQuery = buildReturnQuery(availableFields.filter(field => !HIDDEN_FIELDS.has(field.path)));
     const optionsUrl = `${BASE_PATH_PROJECTS}/options?${queryPrefix}${returnQuery}&countMds=true`;
     const { payload: optionsPayload, error: optionsError } = useAPI(optionsUrl, { name: 'browse', cacheOn: true }, API_TIMEOUT);
 
@@ -168,7 +168,7 @@ const DataSummary = ({ internalFilters = null, title = 'Data summary', nodeData 
     const availableOptionsFields = useMemo(() => {
         if (!optionsPayload) return [];
         return Object.keys(optionsPayload)
-            .filter(field => !HIDDEN_FIELDS.has(field) && Object.keys(optionsPayload[field]).some(key => key !== 'null'))
+            .filter(field => Object.keys(optionsPayload[field]).some(key => key !== 'null'))
             .sort((a, b) => {
                 const aName = findFieldByTitleOrLabel(queryFields, a)?.name || a;
                 const bName = findFieldByTitleOrLabel(queryFields, b)?.name || b;
