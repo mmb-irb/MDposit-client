@@ -32,8 +32,9 @@ const MISMATCH_WARNING = 'This structure was drawn from the SMILES, whose InChI 
 // The background is transparent and the drawing follows the colour scheme of the page
 // In compact mode the warning is only an icon with a tooltip
 const MoleculeImage = ({ molBlock, smiles, inchi, width, height, className, alt, compact = false }) => {
-    const { mode } = useColorScheme();
-    const isDark = mode === 'dark';
+    // The resolved scheme, since the mode is 'system' when the user has not chosen one
+    const { colorScheme } = useColorScheme();
+    const isDark = colorScheme === 'dark';
     const [svg, setSvg] = useState(null);
     const [mismatch, setMismatch] = useState(false);
     useEffect(() => {

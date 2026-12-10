@@ -12,7 +12,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faLink } from '@fortawesome/free-solid-svg-icons';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import { useTheme } from '@mui/material/styles';
+import { useTheme, useColorScheme } from '@mui/material/styles';
 import style from './style.module.css';
 // Import auxiliar components
 import Info from 'src/components/info';
@@ -89,6 +89,9 @@ const LigandsOverview = () => {
     // Get the provided theme
     const theme = useTheme();
     const secondaryColor = theme.palette.secondary;
+    // The badges use the dark secondary colour, which may not be visible in dark mode (e.g. dark grey in MDposit)
+    const { colorScheme } = useColorScheme();
+    const badgeColor = colorScheme === 'dark' ? secondaryColor.light : secondaryColor.dark;
     const primaryDarkColor = theme.palette.primary.dark;
 
     // Group residue names by reference id so we can show topology residue names per ligand.
@@ -303,8 +306,8 @@ const LigandsOverview = () => {
                                 title="Residue name"
                                 aria-label="Residue name"
                                 style={{
-                                    border: `1px solid ${secondaryColor.dark}`,
-                                    color: secondaryColor.dark
+                                    border: `1px solid ${badgeColor}`,
+                                    color: badgeColor
                                 }}
                             >
                                 {residueName}
@@ -512,8 +515,8 @@ const LigandsOverview = () => {
                         {/* Do not repeat the residue names when the reference is named after them */}
                         {residueNames.length > 0 && reference.name && (
                             <span className={style['residue-name-badge']} title="Residue name" style={{
-                                border: `1px solid ${secondaryColor.dark}`,
-                                color: secondaryColor.dark
+                                border: `1px solid ${badgeColor}`,
+                                color: badgeColor
                             }}>
                                 {residueNames.join(', ')}
                             </span>
