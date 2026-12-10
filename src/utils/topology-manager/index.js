@@ -11,7 +11,7 @@ import {
   STANDARD_DUMMY_ATOM_NAMES,
   DUMMY_ATOM_ELEMENT,
   CG_ATOM_ELEMENT
-} from './residues-library';
+} from 'mddb-database/utils/residues';
 // Import some auxiliar functions
 import {
   countElement,
