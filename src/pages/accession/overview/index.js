@@ -159,24 +159,24 @@ const Overview = React.memo(() => {
                 {metadata.METHOD}
                 <DecoratedList>
                   {metadata.DESCRIPTION && metadata.DESCRIPTION.length > 0 &&
-                    <DecoratedListItem title="Description" breakWord>{metadata.DESCRIPTION}</DecoratedListItem>}
+                    <DecoratedListItem title="Description" breakWord tooltip="Description of the simulation, written by its authors">{metadata.DESCRIPTION}</DecoratedListItem>}
                   {metadata.AUTHORS && metadata.AUTHORS.length > 0 &&
-                    <DecoratedListItem title="Authors" breakWord>{prettyEnumerate(metadata.AUTHORS)}</DecoratedListItem>}
+                    <DecoratedListItem title="Authors" breakWord tooltip="People who ran the simulation. They are not necessarily the authors of the paper where it was published">{prettyEnumerate(metadata.AUTHORS)}</DecoratedListItem>}
                   {metadata.GROUPS && metadata.GROUPS.length > 0 &&
-                    <DecoratedListItem title="Groups" breakWord>{prettyEnumerate(metadata.GROUPS)}</DecoratedListItem>}
+                    <DecoratedListItem title="Groups" breakWord tooltip="Research groups of the people who ran the simulation">{prettyEnumerate(metadata.GROUPS)}</DecoratedListItem>}
                   {/* Node will exist only in the global API, and the global client has nodes as options */}
                   {HOST_CONFIG.global && node &&
-                    <DecoratedListItem title="Node" breakWord>{nodeName}</DecoratedListItem>}
+                    <DecoratedListItem title="Node" breakWord tooltip="MDDB node where the simulation is stored">{nodeName}</DecoratedListItem>}
                   {metadata.CONTACT && metadata.CONTACT.length > 0 &&
-                    <DecoratedListItem title="Contact" breakWord>{metadata.CONTACT}</DecoratedListItem>}
+                    <DecoratedListItem title="Contact" breakWord tooltip="How to contact the authors of the simulation">{metadata.CONTACT}</DecoratedListItem>}
                   {metadata.PROGRAM && metadata.PROGRAM.length > 0 &&
-                    <DecoratedListItem title="Program">{metadata.PROGRAM}</DecoratedListItem>}
+                    <DecoratedListItem title="Program" tooltip="MD engine used to run the simulation">{metadata.PROGRAM}</DecoratedListItem>}
                   {metadata.VERSION && metadata.VERSION.length > 0 &&
-                    <DecoratedListItem title="Version">{metadata.VERSION}</DecoratedListItem>}
+                    <DecoratedListItem title="Version" tooltip="Version of the MD engine used to run the simulation">{metadata.VERSION}</DecoratedListItem>}
                   {metadata.FF &&
-                    <DecoratedListItem title="Force fields" breakWord>{metadata.FF.join(', ')}</DecoratedListItem>}
+                    <DecoratedListItem title="Force fields" breakWord tooltip="Force fields used in the simulation">{metadata.FF.join(', ')}</DecoratedListItem>}
                   {metadata.LINKS && metadata.LINKS.length > 0 &&
-                    <DecoratedListItem title="Links">
+                    <DecoratedListItem title="Links" tooltip="External resources related to the simulation, given by its authors">
                       {metadata.LINKS.map((link, l) => {
                         let url = link.url;
                         if (!url.startsWith('http')) url = 'https://' + url;

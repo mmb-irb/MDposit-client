@@ -33,3 +33,10 @@
 .break-word {
   word-break: break-word;
 }
+
+/* A title with a tooltip explaining it */
+.explained {
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
+  cursor: help;
+}
