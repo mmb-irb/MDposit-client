@@ -76,6 +76,20 @@ describe('ranged selections', () => {
     expect([...topology.selections.mixed.atomIndices]).toEqual([1, 2, 3, 7]);
     expect([...topology.pbcResidues].sort()).toEqual([0, 4, 5]);
   });
+
+  // Hybrid systems have some parts in coarse grain (CG) and others in all atom
+  it('tells CG beads apart through the CG selection', () => {
+    const topology = makeSelectionsTopology({ cg: { n: 4, ch: [1] } });
+    const cgAtoms = [...Array(12).keys()].filter(topology.isCgAtom);
+    expect(cgAtoms).toEqual([8, 9, 10, 11]);
+    expect(topology.getResidueByIndex(4).isCg).toBe(true);
+    expect(topology.getResidueByIndex(0).isCg).toBe(false);
+  });
+
+  it('has no CG beads when there is no CG selection nor CG elements', () => {
+    const topology = makeSelectionsTopology({ protein: { n: 8, ch: [0] } });
+    expect([...Array(12).keys()].some(topology.isCgAtom)).toBe(false);
+  });
 });
 
 // Legacy topology (no selections) with 6 residues of 3 atoms: residues 0-1 are MC3, a synthetic lipid missing in the

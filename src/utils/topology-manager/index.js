@@ -101,8 +101,7 @@ class Atom {
   }
   // Check if the resiude is coarse grained
   get isCg () {
-    if (this.selections) return Boolean(this.selctions.cg) && this.selctions.cg.has(this.index);
-    return this.element === CG_ATOM_ELEMENT;
+    return this.topology.isCgAtom(this.index);
   }
 }
 
@@ -672,6 +671,16 @@ export class Topology {
   // --------------------------------------------------------------------
   // Atom getters
   // --------------------------------------------------------------------
+
+  // Check if an atom is a coarse grain (CG) bead
+  // Use the CG selection when the topology has it, since it is the reliable source and hybrid systems
+  // (some parts in CG and some in all atom) are possible
+  // LEGACY: Topologies with no CG selection rely on the atom element instead
+  isCgAtom = atomIndex => {
+    const cgSelection = this.selections && this.selections.cg;
+    if (cgSelection) return cgSelection.atomIndices.has(atomIndex);
+    return this.atomElements[atomIndex] === CG_ATOM_ELEMENT;
+  }
 
   getAtomByIndex = atomIndex => {
     const count = this.atomCount;

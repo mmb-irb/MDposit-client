@@ -76,22 +76,30 @@ const FluctuationAnalysis = () => {
   }, [selectedAtoms]);
 
   // Set some memoized elements which depend on the topology
-  const { xColors, xTooltip } = useMemo(() => {
+  const { xColors, xTooltip, xAxisLabel } = useMemo(() => {
     if (!topology) return {};
+    // Name points after coarse grain (CG) beads or atoms, according to the topology CG selection
+    // Note that hybrid systems may have both
+    let cgCount = 0;
+    for (let atomIndex = 0; atomIndex < topology.atomCount; atomIndex++)
+      if (topology.isCgAtom(atomIndex)) cgCount++;
+    let xAxisLabel = 'Atom / CG Bead';
+    if (cgCount === 0) xAxisLabel = 'Atom';
+    else if (cgCount === topology.atomCount) xAxisLabel = 'CG Bead';
     // Color graph rectangle according to the equivalent atom element
     const xColors = topology.getAtomElementColors();
     // Set the tooltip generator for when the mouse hovers the graph
     // Display an atom label based on the x index
     const xTooltip = (_, xIndex) => {
       const atomNumber = xIndex + 1;
-      const tag = 'atom ' + atomNumber;
+      const tag = (topology.isCgAtom(xIndex) ? 'CG bead ' : 'atom ') + atomNumber;
       const atom = topology.getAtomByIndex(xIndex);
       const atomName = atom.name;
       if (!atomName) return tag;
       if (!atom.residue.name) return tag + ` (${atomName})`;
       return tag + ` (${atom.label})`;
     };
-    return { xColors, xTooltip };
+    return { xColors, xTooltip, xAxisLabel };
   }, [topology]);
 
   // We require the topology for this analysis
@@ -146,7 +154,7 @@ const FluctuationAnalysis = () => {
           <Graph
             yData={payload.y}
             step={1} // Step is always 1 since x values are atomic indices and we always have all atoms
-            xAxisLabel={'Atom'}
+            xAxisLabel={xAxisLabel}
             xColors={xColors}
             xTooltip={xTooltip}
             yAxisLabel={'Fluctuation (Å)'}
