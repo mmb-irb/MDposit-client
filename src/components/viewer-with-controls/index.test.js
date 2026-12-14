@@ -7,10 +7,15 @@ import { ProjectCtx } from '../../contexts';
 
 // Record what the viewer backend receives instead of rendering an actual NGL stage
 const viewerProps = [];
+// Record the MD of every viewer backend when it mounts
+const viewerMounts = [];
 vi.mock('../ngl-viewer', async () => {
-  const { forwardRef } = await import('react');
+  const { forwardRef, useContext, useEffect } = await import('react');
+  const { ProjectCtx } = await import('../../contexts');
   const FakeViewer = forwardRef((props, ref) => {
     viewerProps.push(props);
+    const { accessionAndMdNumber } = useContext(ProjectCtx);
+    useEffect(() => { viewerMounts.push(accessionAndMdNumber) }, []);
     return null;
   });
   return { default: FakeViewer };
@@ -30,16 +35,17 @@ const makeTopology = () => ({
   ],
 });
 
-const renderViewer = (topology, props, metadata = {}) => render(
+const viewerOf = (topology, props, metadata = {}, accessionAndMdNumber = 'A0001.1') => (
   <ProjectCtx.Provider value={{
-    accessionAndMdNumber: 'A0001.1',
+    accessionAndMdNumber,
     metadata: { mdFrames: 10, ...metadata },
     topology,
     fileDescriptors: { loading: false, payload: [] },
   }}>
     <ViewerWithControls {...props} />
-  </ProjectCtx.Provider>,
+  </ProjectCtx.Provider>
 );
+const renderViewer = (topology, props, metadata = {}) => render(viewerOf(topology, props, metadata));
 
 const lastViewerProps = () => viewerProps[viewerProps.length - 1];
 
@@ -83,5 +89,22 @@ describe('<ViewerWithControls /> mount', () => {
   it('waits for the topology when the reduced membrane view is on by default', () => {
     renderViewer(undefined, {}, { LIPIATS: 100001 });
     expect(viewerProps.length).toBe(0);
+  });
+});
+
+describe('<ViewerWithControls /> MD changes', () => {
+  beforeEach(() => { viewerMounts.length = 0 });
+
+  // Pages stay mounted when the user moves to another project or MD of the same page
+  // The downloaded data and the viewer stage belong to one MD, since their URLs are relative to it (e.g. '/structure')
+  // A viewer kept across projects showed the previous structure with the new coordinates, and crashed
+  it('mounts a new viewer for every project and MD', () => {
+    const topology = makeTopology();
+    const { rerender } = render(viewerOf(topology, {}, {}, 'A0001.1'));
+    rerender(viewerOf(topology, {}, {}, 'A0001.1'));
+    expect(viewerMounts).toEqual(['A0001.1']);
+    rerender(viewerOf(topology, {}, {}, 'test_REMD.4'));
+    rerender(viewerOf(topology, {}, {}, 'test_REMD.1'));
+    expect(viewerMounts).toEqual(['A0001.1', 'test_REMD.4', 'test_REMD.1']);
   });
 });

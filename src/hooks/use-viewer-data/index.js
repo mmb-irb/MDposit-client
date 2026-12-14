@@ -87,6 +87,9 @@ const checkTopologySubset = (comp, topology) => {
 // The exact topologies and trajectories to be downloaded are configured in the components
 // The maximum number of frames to load is passed through the "requestedFramesNumber"
 // The "onLoad" hook is helpful to return feedback of the current load progress
+// All downloads of a mount are for one MD (accession and MD number)
+// Components find their data by URL paths relative to it (e.g. '/structure'), so data of another MD would be taken
+// for theirs. To show another MD mount the hook again, as ViewerWithControls does by keying its viewer by MD
 const useViewerData = (components, requestedFramesNumber, onLoad) => {
 
     // If no URL is provided then use the main trajectory // URL to find the trajectory data in the API
@@ -156,12 +159,10 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
     // Keep track of all requests in case we have to abort them further
     const currentRequests = useRef([]);
 
-    // Set a state to store failed downloads (network errors or HTTP error responses)
+    // Set a state to store the first failed download (network errors or HTTP error responses)
     // Their content is never stored as topologies or trajectories, so the viewer can show a message instead
-    const [downloadErrors, setDownloadErrors] = useState([]);
-    const addDownloadError = (source, message) => setDownloadErrors(previousErrors => [
-        ...previousErrors, { source, message }
-    ]);
+    const [downloadError, setDownloadError] = useState(null);
+    const addDownloadError = message => setDownloadError(previousError => previousError || message);
 
     // Download all requested topologies/structures from the API
     useEffect(() => {
@@ -172,9 +173,8 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
             // If the topology failed to load do not try it again
             if (topology.error) return;
             // If the topology has been already requested do not request it again
-            if (topology.requested && topology.source === accessionAndMdNumber) return;
+            if (topology.requested) return;
             topology.requested = true;
-            topology.source = accessionAndMdNumber;
             // Create the POST body
             const postData = JSON.stringify({
                 selection : topology.selection || undefined,
@@ -199,7 +199,7 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
             const handleError = message => {
                 topology.loading = false;
                 setAnyLoadingTopology(requestedTopologies.some(t => t.loading));
-                addDownloadError(accessionAndMdNumber, `Could not load the structure (${message})`);
+                addDownloadError(`Could not load the structure (${message})`);
             };
             const request = protocol.request(requestOptions, response => {
                 // Do not use an error response body as the topology
@@ -213,7 +213,6 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
                     setTopologies(previousTopologies => {
                         const newTopology = {
                             url: actualUrl,
-                            source: accessionAndMdNumber,
                             urlpath: topology.urlpath,
                             file: responseContent
                         };
@@ -410,9 +409,8 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
         requestedTrajectories.forEach(trajectory => {
             // Check if the trajectory has been requested already
             // If so, skip this request
-            if (trajectory.requested && trajectory.source === accessionAndMdNumber) return;
+            if (trajectory.requested) return;
             trajectory.requested = true;
-            trajectory.source = accessionAndMdNumber;
             // Set the loading status as true
             trajectory.loading = true;
             trajectory.progress = 0;
@@ -449,7 +447,7 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
             const handleError = message => {
                 trajectory.loading = false;
                 setAnyLoadingTrajectory(requestedTrajectories.some(t => t.loading));
-                addDownloadError(accessionAndMdNumber, `Could not load the trajectory (${message})`);
+                addDownloadError(`Could not load the trajectory (${message})`);
             };
             const request = protocol.request(requestOptions, response => {
             // Do not use an error response body as trajectory coordinates
@@ -459,7 +457,6 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
             setTrajectories(previousTrajectories => {
                 const newTrajectory = {
                     url: actualUrl,
-                    source: accessionAndMdNumber,
                     urlpath: trajectory.urlpath,
                     frames: trajectory.frames,
                     atoms: trajectory.atoms,
@@ -538,20 +535,6 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
         });
     }, [requestedTrajectories, accessionAndMdNumber]);
 
-    // If the accession or MD changes then we must clear old data to free up memory
-    // Purge old topologies and trajectories not belonging to the current accession and MD number
-    useEffect(() => {
-        setTopologies(previousTopologies => [
-            ...previousTopologies.filter(top => top.source === accessionAndMdNumber)
-        ]);
-        setTrajectories(previousTrajectories => [
-            ...previousTrajectories.filter(traj => traj.source === accessionAndMdNumber)
-        ]);
-        setDownloadErrors(previousErrors => [
-            ...previousErrors.filter(error => error.source === accessionAndMdNumber)
-        ]);
-    }, [accessionAndMdNumber]);
-
     // If the whole component is removed then abort all requests in case they were not finished
     // DANI: No he verificado que esto funcione bien a nivel de API
     useEffect(() => {
@@ -586,10 +569,6 @@ const useViewerData = (components, requestedFramesNumber, onLoad) => {
             .reduce((a, b) => a + b, 0) / overallFrames;
         onLoad(overallProgress);
     }, [components, trajectories, onLoad]);
-
-    // Report the first failed download of the current accession and MD, if any
-    const currentError = downloadErrors.find(error => error.source === accessionAndMdNumber);
-    const downloadError = currentError ? currentError.message : null;
 
     // Return downloaded data
     return { topologies, trajectories, anyLoadingTopology, anyLoadingTrajectory, downloadError };
