@@ -78,3 +78,13 @@
   top: 0.1em;
   right: 0.5em;
 }
+
+/* UniProt names of the proteins in a chain, next to the chain title */
+.protein-names {
+  margin-left: 1ch;
+  opacity: 0.7;
+}
+.protein-names::before {
+  content: '-';
+  margin-right: 1ch;
+}

@@ -97,13 +97,27 @@ const ResidueSelector = ({
       };
       residueData[residueIndex] = formattedResidue;
       const chain = residue.chainName;
-      const current = chains[chain];
-      if (current) current.push(formattedResidue);
-      else chains[chain] = [formattedResidue];
+      let current = chains[chain];
+      if (!current) {
+        current = { residues: [], proteinResidues: {} };
+        chains[chain] = current;
+      }
+      current.residues.push(formattedResidue);
+      // Keep one residue per protein reference (i.e. UniProt id) to get its name further
+      // Proteins which are not referable or whose reference was not found are skipped
+      const referenceId = residue.referenceId;
+      if (residue.referenceType === 'protein' && referenceId !== 'noref' && referenceId !== 'notfound')
+        current.proteinResidues[referenceId] = residue;
     }
-    const sequences = Object.entries(chains).map(([chain, residues]) => {
+    const sequences = Object.entries(chains).map(([chain, { residues, proteinResidues }]) => {
+      // Get the names of the UniProt references in this chain
+      // References missing in the database have no name and they are skipped
+      const proteinNames = Object.values(proteinResidues)
+        .map(residue => residue.referenceName)
+        .filter(name => name);
       return {
         name: 'Chain ' + chain,
+        proteinNames,
         residues: residues,
       };
     });
@@ -268,7 +282,14 @@ const ResidueSelector = ({
           {sequences.map(sequence => {
             return (
               <details open key={sequence.name}>
-                <summary style={{ cursor: 'pointer' }}>{sequence.name}</summary>
+                <summary style={{ cursor: 'pointer' }}>
+                  {sequence.name}
+                  {sequence.proteinNames.length > 0 && (
+                    <span className={style['protein-names']}>
+                      {sequence.proteinNames.join(', ')}
+                    </span>
+                  )}
+                </summary>
                 <span className={style.flexible}>
                   {sequence.residues
                     .reduce((residueGroups, currentResidue, currentIndex) => {
