@@ -50,59 +50,79 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Pretend we already reloaded just now, so the boundary shows the error instead of reloading
+const markJustReloaded = () => sessionStorage.setItem('errorReloadTime', Date.now());
+
 describe('<ErrorBoundary />', () => {
-  it('shows the error message when a child crashes', () => {
-    renderAt('/bad');
-    expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument();
+  describe('after the page has already been reloaded because of an error', () => {
+    beforeEach(markJustReloaded);
+
+    it('shows the error message when a child crashes', () => {
+      renderAt('/bad');
+      expect(window.location.reload).not.toHaveBeenCalled();
+      expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument();
+    });
+
+    it('keeps showing the error while the user stays on the same page', () => {
+      const { rerender } = renderAt('/bad');
+      rerender(<MemoryRouter initialEntries={['/bad']}><App /></MemoryRouter>);
+      expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument();
+    });
+
+    it('shows the next page again once the user navigates away', () => {
+      renderAt('/bad');
+      fireEvent.click(screen.getByText('good'));
+      expect(screen.queryByText(ERROR_TEXT)).not.toBeInTheDocument();
+      expect(screen.getByText('Good page')).toBeInTheDocument();
+      // And it keeps working on further navigation
+      fireEvent.click(screen.getByText('other good'));
+      expect(screen.getByText('Other good page')).toBeInTheDocument();
+    });
   });
 
-  it('keeps showing the error while the user stays on the same page', () => {
-    const { rerender } = renderAt('/bad');
-    rerender(<MemoryRouter initialEntries={['/bad']}><App /></MemoryRouter>);
-    expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument();
-  });
-
-  it('shows the next page again once the user navigates away', () => {
-    renderAt('/bad');
-    fireEvent.click(screen.getByText('good'));
-    expect(screen.queryByText(ERROR_TEXT)).not.toBeInTheDocument();
-    expect(screen.getByText('Good page')).toBeInTheDocument();
-    // And it keeps working on further navigation
-    fireEvent.click(screen.getByText('other good'));
-    expect(screen.getByText('Other good page')).toBeInTheDocument();
-  });
-
-  describe('when a piece of the app code cannot be downloaded', () => {
-    // What Chrome throws when a lazy import() fails
+  describe('reloading the page once instead of showing the error', () => {
+    // What Chrome throws when a lazy import() fails after a new build is deployed
     const chunkError = () => new TypeError(
       'Failed to fetch dynamically imported module: https://mdposit.mddbr.eu/static/js/index.D6VLZitg.chunk.js'
     );
 
-    it('reloads the page without flashing the error message first', () => {
-      renderAt('/bad', chunkError());
+    it.each([
+      ['a piece of the app code cannot be downloaded', chunkError()],
+      ['any other error happens', new Error('Crash')],
+    ])('reloads without flashing the error message first when %s', (_, error) => {
+      renderAt('/bad', error);
       expect(window.location.reload).toHaveBeenCalledTimes(1);
       expect(screen.queryByText(ERROR_TEXT)).not.toBeInTheDocument();
     });
 
     it('does not reload again if the error comes back right after reloading', () => {
       vi.spyOn(Date, 'now').mockReturnValue(1000000);
-      renderAt('/bad', chunkError());
+      renderAt('/bad');
       expect(window.location.reload).toHaveBeenCalledTimes(1);
       cleanup();
-      // The "reloaded" page hits the same error 3 seconds later
-      Date.now.mockReturnValue(1003000);
-      renderAt('/bad', chunkError());
+      // The "reloaded" page hits the same error 30 seconds later (e.g. a slow page load)
+      Date.now.mockReturnValue(1030000);
+      renderAt('/bad');
       expect(window.location.reload).toHaveBeenCalledTimes(1);
       expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument();
     });
 
     it('reloads again if the error comes back much later (e.g. another release)', () => {
       vi.spyOn(Date, 'now').mockReturnValue(1000000);
-      renderAt('/bad', chunkError());
+      renderAt('/bad');
       cleanup();
       Date.now.mockReturnValue(1000000 + 60 * 60 * 1000);
-      renderAt('/bad', chunkError());
+      renderAt('/bad');
       expect(window.location.reload).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the error instead of reloading if storage is blocked, since it could loop', () => {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new DOMException('Access denied', 'SecurityError');
+      });
+      renderAt('/bad');
+      expect(window.location.reload).not.toHaveBeenCalled();
+      expect(screen.getByText(ERROR_TEXT)).toBeInTheDocument();
     });
   });
 });

@@ -1,13 +1,22 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router';
 
-// Remember when we last reloaded because of a missing chunk, so a chunk which is really missing
-// (e.g. a broken deploy or being offline) shows the error instead of reloading in a loop
-const CHUNK_RELOAD_KEY = 'chunkErrorReloadTime';
-const CHUNK_RELOAD_WINDOW = 10000; // ms
-// A failed lazy import() is a plain TypeError, with a different message in each browser
-// (Chrome, Firefox and Safari, in this order)
-const CHUNK_ERROR_MESSAGE = /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/;
+// Remember when we last reloaded because of an error, so a real error (e.g. a bug or a broken
+// deploy) shows the error message instead of reloading in a loop
+const ERROR_RELOAD_KEY = 'errorReloadTime';
+// Long enough to cover a slow page load, short enough that a later release reloads again
+const ERROR_RELOAD_WINDOW = 60000; // ms
+
+// Whether we can reload now without risking a loop; remembers the reload if so
+const shouldReload = () => {
+  // Storage may be blocked (e.g. the embed page in a third-party iframe): then we cannot tell
+  // whether we already reloaded, so we do not reload at all
+  let lastReload;
+  try { lastReload = Number(sessionStorage.getItem(ERROR_RELOAD_KEY)); } catch { return false; }
+  if (Date.now() - lastReload < ERROR_RELOAD_WINDOW) return false;
+  sessionStorage.setItem(ERROR_RELOAD_KEY, Date.now());
+  return true;
+};
 
 // This is like the JavaScript catch{} block but for React components
 // Error boundaries do not catch errors inside event handlers
@@ -16,17 +25,12 @@ class ErrorBoundary extends Component {
   state = { hasError: false };
 
   componentDidCatch(error, errorInfo) {
-    // If we are having a then we reload the page
-    // This is usally caused by when we update the client code and make a new build
-    if (CHUNK_ERROR_MESSAGE.test(error.message)) {
-      // Storage may be blocked (e.g. the embed page in a third-party iframe): then reload as usual
-      let lastReload = 0;
-      try { lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY)); } catch {}
-      if (!(Date.now() - lastReload < CHUNK_RELOAD_WINDOW)) {
-        try { sessionStorage.setItem(CHUNK_RELOAD_KEY, Date.now()); } catch {}
-        window.location.reload();
-        return;
-      }
+    // Reload the page once instead of showing the error
+    // Errors are often caused by updating the client code with a new build while the user has
+    // the old one open (e.g. a lazy chunk which no longer exists), and a reload fixes them
+    if (shouldReload()) {
+      window.location.reload();
+      return;
     }
     // Otherwise do this
     this.setState({ hasError: true });
