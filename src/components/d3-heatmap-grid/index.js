@@ -19,6 +19,9 @@ const DARK_COLORS = {
 };
 export const darkenColor = color => DARK_COLORS[color] || color;
 
+// Mouse movement, in pixels, after which a click becomes a drag
+const DRAG_THRESHOLD = 4;
+
 // According to d3 documentation
 const defaultD3font = 'normal 10px sans-serif';
 // Experimentally verfied
@@ -43,6 +46,9 @@ const D3HeatmapGrid = memo(
     colorScale, // In case a color scale is passed it overrides the max, mid and min colors
     onTooltip, // Text to be rendered on the tooltip
     onClick, // Function to be called when clicking on the heatmap
+    onZoom, // Function to be called on mouse wheel, with the mouse position and the scroll amount
+    onPan, // Function to be called when dragging, with the mouse movement as a fraction of the heatmap size
+    pannable = false, // Set if the heatmap can be dragged, to show it with the cursor
     flippedXAxisValues = true, // Set if values in x axis is horizontal (false) or vertical (true)
     margin = { top: 10, right: 10, bottom: 10, left: 10 },
     className,
@@ -102,6 +108,24 @@ const D3HeatmapGrid = memo(
     const containerRef = useRef(null);
     // Save the previous chart reference so we can remove it before a new render
     const previousCharts = useRef(null);
+    // Keep the same canvas between renders, so the browser keeps sending it the wheel events
+    // WARNING: Browsers send all wheel events of a scroll to the element which got the first one
+    // WARNING: If the canvas was replaced while zooming then the page would scroll
+    const canvasRef = useRef(null);
+    // Keep the latest zoom handler, since the wheel listener is set only once
+    const onZoomRef = useRef(onZoom);
+    onZoomRef.current = onZoom;
+    // Same for the drag handler
+    const onPanRef = useRef(onPan);
+    onPanRef.current = onPan;
+    // Function to handle a click in the current render, which is set further
+    const clickRef = useRef(null);
+    // Cursor to be shown over the heatmap when not dragging
+    const cursor = pannable ? 'grab' : onClick ? 'pointer' : '';
+    const cursorRef = useRef(cursor);
+    cursorRef.current = cursor;
+    // Set while the mouse is dragging the heatmap
+    const draggingRef = useRef(false);
 
     // Use a state as a workaround to force rerenders on window resize
     const [, setCurrentWindow] = useState(null);
@@ -208,10 +232,65 @@ const D3HeatmapGrid = memo(
       // Canvas is set this way so we can access this specific element later
       // WARNING: Using the 'document.getElementById' is risky since there may be more
       // WARNING: e.g. the color legend
-      const canvasElement = document.createElement('CANVAS');
-      select(container)
-        .node()
-        .appendChild(canvasElement);
+      if (!canvasRef.current) {
+        const newCanvas = document.createElement('CANVAS');
+        container.appendChild(newCanvas);
+        // Zoom with the mouse wheel
+        // The listener is not passive so the page never scrolls while the mouse is over the heatmap
+        newCanvas.addEventListener('wheel', e => {
+          e.preventDefault();
+          if (!onZoomRef.current) return;
+          const canvasRect = newCanvas.getBoundingClientRect();
+          // Get the scroll in pixels, whatever the unit of the event is
+          let delta = e.deltaY;
+          if (e.deltaMode === 1) delta *= 16;
+          else if (e.deltaMode === 2) delta *= canvasRect.height;
+          onZoomRef.current({
+            xFraction: (e.clientX - canvasRect.left) / canvasRect.width,
+            yFraction: (e.clientY - canvasRect.top) / canvasRect.height,
+            delta,
+          });
+        }, { passive: false });
+        // Drag to pan the heatmap
+        // A mouse release with barely no movement is a click instead
+        newCanvas.addEventListener('mousedown', downEvent => {
+          if (downEvent.button !== 0) return;
+          // Prevent text selection while dragging
+          downEvent.preventDefault();
+          let lastX = downEvent.clientX;
+          let lastY = downEvent.clientY;
+          // Listen to the window so dragging keeps working when the mouse leaves the heatmap
+          const handleMove = moveEvent => {
+            if (!draggingRef.current) {
+              const distance = Math.hypot(
+                moveEvent.clientX - downEvent.clientX,
+                moveEvent.clientY - downEvent.clientY);
+              if (distance < DRAG_THRESHOLD) return;
+              draggingRef.current = true;
+              newCanvas.style.cursor = 'grabbing';
+            }
+            const canvasRect = newCanvas.getBoundingClientRect();
+            if (onPanRef.current) onPanRef.current({
+              xFraction: (moveEvent.clientX - lastX) / canvasRect.width,
+              yFraction: (moveEvent.clientY - lastY) / canvasRect.height,
+            });
+            lastX = moveEvent.clientX;
+            lastY = moveEvent.clientY;
+          };
+          const handleUp = upEvent => {
+            window.removeEventListener('mousemove', handleMove);
+            window.removeEventListener('mouseup', handleUp);
+            const wasDragging = draggingRef.current;
+            draggingRef.current = false;
+            newCanvas.style.cursor = cursorRef.current;
+            if (!wasDragging && clickRef.current) clickRef.current(upEvent);
+          };
+          window.addEventListener('mousemove', handleMove);
+          window.addEventListener('mouseup', handleUp);
+        });
+        canvasRef.current = newCanvas;
+      }
+      const canvasElement = canvasRef.current;
       const canvas = select(canvasElement)
         .attr('id', 'canvas')
         .attr('width', bodyWidth)
@@ -219,7 +298,7 @@ const D3HeatmapGrid = memo(
         .style('position', 'absolute')
         .style('top', offset.top + 'px')
         .style('left', offset.left + 'px')
-        .style('cursor', onClick ? 'pointer' : undefined);
+        .style('cursor', draggingRef.current ? 'grabbing' : cursor);
       const canvasContext = canvas
         .node()
         .getContext('2d' /*, {desynchronized: true}*/);
@@ -389,6 +468,10 @@ const D3HeatmapGrid = memo(
         return { xIndex, yIndex, value, xAxisValue, yAxisValue };
       };
 
+      // Clear mouse handlers from the previous render, since the canvas is reused
+      canvasElement.onmousemove = null;
+      canvasElement.onmouseleave = null;
+
       // In case there is a tooltip, handle how to show it
       let tooltip;
       if (onTooltip) {
@@ -431,17 +514,11 @@ const D3HeatmapGrid = memo(
       }
 
       // Handle when a cell is clicked
-      if (onClick) {
-        canvasElement.onmousedown = e => {
-          // Get current mouse position
-          const mousePosition = getMousePosition(e);
-          // Call the on click function
-          onClick(mousePosition);
-        };
-      }
+      clickRef.current = onClick ? e => onClick(getMousePosition(e)) : null;
 
       // Record all elements which must be removed manually when re-rendering
-      previousCharts.current = tooltip ? [svg, canvas, tooltip] : [svg, canvas];
+      // The canvas is not removed but reused
+      previousCharts.current = tooltip ? [svg, tooltip] : [svg];
 
       const handleResize = () => {
         setCurrentWindow({

@@ -1,10 +1,28 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CardContent } from '@mui/material';
 
 import D3HeatmapGrid from '../d3-heatmap-grid';
 
 import ColorLegend from '../color-legend';
+
+// Height of the heatmap, in pixels
+const HEIGHT = 600;
+// Maximum height of a cell, in pixels
+// With less rows than the height can fit, the heatmap would shrink
+const MAX_CELLS_HEIGHT = 40;
+// Minimum number of cells to be shown in every axis when zooming in, so the heatmap does not shrink
+const MIN_ZOOM_CELLS = Math.ceil(HEIGHT / MAX_CELLS_HEIGHT);
+// How much the heatmap is zoomed per pixel of mouse wheel scroll
+const ZOOM_SPEED = 0.002;
+
+// Pick at most 'maxCells' evenly spaced indices from 'start' to 'end' (not included)
+const sampleIndices = (start, end, maxCells) => {
+  const length = end - start;
+  if (length <= maxCells) return Array.from(Array(length), (v, i) => start + i);
+  const step = length / maxCells;
+  return Array.from(Array(maxCells), (v, i) => start + Math.round(i * step));
+};
 
 const Heatmap = ({
   // The expected data format is an complex object
@@ -35,21 +53,43 @@ const Heatmap = ({
   // Draw the first row at the bottom instead of at the top
   reverseY = false,
 }) => {
+  // Zoomed window, in original data indices, or null when the whole heatmap is shown
+  // It also keeps the data it belongs to, so a new dataset starts unzoomed
+  // A ref keeps the latest value for wheel events which come before the next render
+  const [zoom, setZoom] = useState(null);
+  const zoomRef = useRef(null);
+  // Animation frame which will apply pending zoom changes, so we render at most once per frame
+  const zoomFrameRef = useRef(null);
+  useEffect(() => () => cancelAnimationFrame(zoomFrameRef.current), []);
+  const rawData = inputData && inputData.data;
+  const activeZoom = zoom && zoom.data === rawData ? zoom : null;
+
+  // Get the color scale limits from the whole dataset, so colors do not change when zooming
+  // Use a loop since spreading a big matrix in Math.min/max would exceed the call stack
+  const { minValue, maxValue } = useMemo(() => {
+    let min = Infinity;
+    let max = -Infinity;
+    if (rawData) rawData.forEach(row => row.forEach(value => {
+      if (isNaN(value)) return;
+      if (value < min) min = value;
+      if (value > max) max = value;
+    }));
+    return { minValue: customMinValue ?? min, maxValue: customMaxValue ?? max };
+  }, [rawData, customMinValue, customMaxValue]);
+
   // Data processing
   const {
     data,
     xLabels,
     yLabels,
-    minValue,
-    maxValue,
-    xstep,
-    ystep,
+    xIndices,
+    yIndices,
   } = useMemo(() => {
     // Return if the payload is not ready
-    if (!inputData || !inputData.data || inputData.data.length === 0) return {};
+    if (!rawData || rawData.length === 0) return {};
 
     // Get the data reference
-    const rData = inputData.data;
+    const rData = rawData;
     let rxLabels = inputData.xLabels;
     let ryLabels = inputData.yLabels;
 
@@ -63,43 +103,6 @@ const Heatmap = ({
         throw new Error('All rows must have the same length');
     });
 
-    const xstep = xLength / xMaxCells;
-    const ystep = yLength / yMaxCells;
-
-    // Get a reduced subset of data which respects the maximum x and y lengths
-    let data;
-    if (ystep <= 1) {
-      if (xstep <= 1) {
-        data = rData;
-      } else {
-        data = new Array(yLength);
-        const summarizedIndexes = new Array(xMaxCells);
-        for (let x = 0; x < xMaxCells; x++) {
-          summarizedIndexes[x] = Math.round(x * xstep);
-        }
-        for (let y = 0; y < yLength; y++) {
-          data[y] = summarizedIndexes.map(x => rData[y][x]);
-        }
-      }
-    } else {
-      // WARNING: Note that the list of lists has to be generated this way
-      // WARNING: If you fill the first array with an array then it will be same array for all values
-      data = new Array(yMaxCells).fill().map(u => new Array(xMaxCells).fill(null));
-      if (xstep <= 1) {
-        for (let y = 0; y < yMaxCells; y++) {
-          data[y] = rData[Math.round(y * ystep)];
-        }
-      } else {
-        for (let y = 0; y < yMaxCells; y++) {
-          const yIndex = Math.round(y * ystep);
-          for (let x = 0; x < xMaxCells; x++) {
-            const xIndex = Math.round(x * xstep);
-            data[y][x] = rData[yIndex][xIndex];
-          }
-        }
-      }
-    }
-
     // Create 1-n labels if they are not provided
     if (!rxLabels) rxLabels = Array.from(Array(xLength).keys());
     if (!ryLabels) ryLabels = Array.from(Array(yLength).keys());
@@ -110,46 +113,32 @@ const Heatmap = ({
     if (yLength !== ryLabels.length)
       console.error('Heatmap error: y labels do not match data dimensions');
 
-    // Set the heatmap labels
-    let xLabels;
-    let yLabels;
-
-    // x labels
-    if (xstep <= 1) {
-      xLabels = rxLabels;
-    } else {
-      xLabels = new Array(xMaxCells);
-      for (let i = 0; i < xMaxCells; i++)
-        xLabels[i] = rxLabels[Math.round(i * xstep)];
-    }
-
-    // y labels
-    if (ystep <= 1) {
-      yLabels = ryLabels;
-    } else {
-      yLabels = new Array(yMaxCells);
-      for (let i = 0; i < yMaxCells; i++)
-        yLabels[i] = ryLabels[Math.round(i * ystep)];
-    }
-
-    // Set the legend, which is another heatmap
-    const validValues = data.flat().filter(value => !isNaN(value));
-    const minValue = customMinValue ?? Math.min(...validValues);
-    const maxValue = customMaxValue ?? Math.max(...validValues);
+    // Get the indices of the original columns and rows to be shown
+    // Only the zoomed window is sampled, respecting the maximum x and y lengths
+    const xIndices = sampleIndices(
+      activeZoom ? Math.floor(activeZoom.x[0]) : 0,
+      activeZoom ? Math.min(xLength, Math.ceil(activeZoom.x[1])) : xLength,
+      xMaxCells);
+    const yIndices = sampleIndices(
+      activeZoom ? Math.floor(activeZoom.y[0]) : 0,
+      activeZoom ? Math.min(yLength, Math.ceil(activeZoom.y[1])) : yLength,
+      yMaxCells);
+    // Rows are reversed once sampled, so the first row is drawn at the bottom
+    if (reverseY) yIndices.reverse();
 
     // Save all processed data
-    // Rows are reversed once reduced, so the first row is drawn at the bottom
     return {
-      data: reverseY ? [...data].reverse() : data,
-      xLabels: xLabels,
-      yLabels: reverseY ? [...yLabels].reverse() : yLabels,
-      minValue: minValue,
-      maxValue: maxValue,
-      xstep,
-      ystep,
+      data: yIndices.map(y => {
+        const row = rData[y];
+        return xIndices.map(x => row[x]);
+      }),
+      xLabels: xIndices.map(x => rxLabels[x]),
+      yLabels: yIndices.map(y => ryLabels[y]),
+      xIndices,
+      yIndices,
     };
     // WARNING: Changes in 'inputData' may be not detected
-  }, [inputData, xMaxCells, yMaxCells, customMinValue, customMaxValue, reverseY]);
+  }, [inputData, rawData, xMaxCells, yMaxCells, reverseY, activeZoom]);
 
   // Render loading or error messages according with the API response
   if (!inputData) return 'Heatmap Error: No "inputData" was provided';
@@ -164,18 +153,67 @@ const Heatmap = ({
     value,
     xAxisValue,
     yAxisValue,
-  }) => {
-    const realXIndex = xstep <= 1 ? xIndex : Math.round(xIndex * xstep);
-    // If rows were reversed then get the index in the reduced dataset before reversing it
-    const reducedYIndex = reverseY ? data.length - 1 - yIndex : yIndex;
-    const realYIndex = ystep <= 1 ? reducedYIndex : Math.round(reducedYIndex * ystep);
-    return {
-      xIndex: realXIndex,
-      yIndex: realYIndex,
-      value,
-      xAxisValue,
-      yAxisValue,
+  }) => ({
+    xIndex: xIndices[xIndex],
+    yIndex: yIndices[yIndex],
+    value,
+    xAxisValue,
+    yAxisValue,
+  });
+
+  // Zoom in or out around the mouse position
+  const handleZoom = ({ xFraction, yFraction, delta }) => {
+    const xLength = rawData[0].length;
+    const yLength = rawData.length;
+    const current = zoomRef.current && zoomRef.current.data === rawData ? zoomRef.current : null;
+    if (!current && delta > 0) return;
+    const xSpan = current ? current.x[1] - current.x[0] : xLength;
+    const ySpan = current ? current.y[1] - current.y[0] : yLength;
+    // Stop zooming in both axes once any of them shows the minimum cells, so proportions are kept
+    // Axes which have not more than the minimum cells are always shown whole and do not count
+    const minFactor = Math.max(
+      xLength > MIN_ZOOM_CELLS ? MIN_ZOOM_CELLS / xSpan : 0,
+      yLength > MIN_ZOOM_CELLS ? MIN_ZOOM_CELLS / ySpan : 0);
+    const factor = Math.max(minFactor, Math.exp(delta * ZOOM_SPEED));
+    // Scale an axis window keeping the value under the mouse in the same place
+    const zoomAxis = ([start, end], fraction, length) => {
+      const span = end - start;
+      const newSpan = length <= MIN_ZOOM_CELLS ? length : Math.min(length, span * factor);
+      const anchor = start + fraction * span;
+      const newStart = Math.min(length - newSpan, Math.max(0, anchor - fraction * newSpan));
+      return [newStart, newStart + newSpan];
     };
+    const x = zoomAxis(current ? current.x : [0, xLength], xFraction, xLength);
+    // The mouse fraction is measured from the top, which is the last row when rows are reversed
+    const y = zoomAxis(current ? current.y : [0, yLength], reverseY ? 1 - yFraction : yFraction, yLength);
+    const isWhole = x[1] - x[0] >= xLength && y[1] - y[0] >= yLength;
+    updateZoom(isWhole ? null : { data: rawData, x, y });
+  };
+
+  // Move the zoomed window along with the mouse when dragging
+  const handlePan = ({ xFraction, yFraction }) => {
+    const current = zoomRef.current && zoomRef.current.data === rawData ? zoomRef.current : null;
+    if (!current) return;
+    // Move an axis window the opposite way of the mouse, as if the heatmap was dragged
+    const panAxis = ([start, end], fraction, length) => {
+      const span = end - start;
+      const newStart = Math.min(length - span, Math.max(0, start - fraction * span));
+      return [newStart, newStart + span];
+    };
+    const x = panAxis(current.x, xFraction, rawData[0].length);
+    // Rows go upwards when they are reversed
+    const y = panAxis(current.y, reverseY ? -yFraction : yFraction, rawData.length);
+    updateZoom({ data: rawData, x, y });
+  };
+
+  // Set the zoomed window and render it in the next frame
+  // Several changes in the same frame are rendered only once
+  const updateZoom = newZoom => {
+    zoomRef.current = newZoom;
+    if (!zoomFrameRef.current) zoomFrameRef.current = requestAnimationFrame(() => {
+      zoomFrameRef.current = null;
+      setZoom(zoomRef.current);
+    });
   };
 
   const handleMouseClick = e => {
@@ -192,7 +230,7 @@ const Heatmap = ({
 
   // If there is only one column then make the heatmap shorter
   const rowsCount = data.length;
-  const height = rowsCount === 1 ? '150px' : '600px';
+  const height = rowsCount === 1 ? '150px' : HEIGHT + 'px';
 
   // Render
   return (
@@ -206,6 +244,10 @@ const Heatmap = ({
         yAxisLabel={yTitle}
         onClick={handleMouseClick}
         onTooltip={handleMouseTooltip}
+        onZoom={handleZoom}
+        onPan={handlePan}
+        pannable={!!activeZoom}
+        maxCellsHeight={MAX_CELLS_HEIGHT}
         // With an aspect ratio, size the box roughly like the cells so they do not leave empty space
         style={aspectRatio
           ? { maxHeight: height, width: '100%', aspectRatio: String(aspectRatio) }
