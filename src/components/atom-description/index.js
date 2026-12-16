@@ -9,8 +9,8 @@ const AtomDescription = ({ atomIndex, atomName, residueName, residue }) => {
   return (
     <>
       {`Atom ${atomIndex} (${atomName})
-        Chain ${residue.chainName} ${chainName ? '(' + chainName + ')' : ''}
-        Residue ${residue.number} (${residueName})`}
+        Residue ${residue.number} (${residueName})
+        Chain ${residue.chainName} ${chainName ? '(' + chainName + ')' : ''}`}
       {(() => {
         // If there is not reference at all it means it is not even a protein
         if (!referenceId) return;

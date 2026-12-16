@@ -9,6 +9,7 @@ import React, {
   useEffect,
   useContext,
 } from 'react';
+import { flushSync } from 'react-dom';
 //import useToggleState from '../../hooks/use-toggle-state';
 import { useInView } from 'react-intersection-observer';
 import cn from 'classnames';
@@ -735,7 +736,8 @@ const MolstarViewer = memo(
               if (onHoverDisplayRef.current)
                 description = onHoverDisplayRef.current(index1, description);
             }
-            setTooltipContent(description);
+            // Render the new content right now, since its size is measured below to place the tooltip
+            flushSync(() => setTooltipContent(description));
             // Handle tooltip position
             // WARNING: It is important to make the display block before calculating the position
             // This is because the position is calculated from the tooltip size, which would be 0 otherwise

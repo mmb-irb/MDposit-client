@@ -9,6 +9,7 @@ import React, {
   useEffect,
   useContext,
 } from 'react';
+import { flushSync } from 'react-dom';
 // Hook to download viewer data from the API according to the components configuration
 import { useInView } from 'react-intersection-observer';
 import { clamp } from 'lodash-es';
@@ -1625,7 +1626,8 @@ const NGLViewer = memo(
                 if (onHoverDisplayRef.current)
                   description = onHoverDisplayRef.current(wholeIndex(atom), description);
               }
-              setTooltipContent(description);
+              // Render the new content right now, since its size is measured below to place the tooltip
+              flushSync(() => setTooltipContent(description));
               // Handle tooltip position
               // WARNING: It is important to make the display block before calculating the position
               // This is because the position is calculated from the tooltip size, which would be 0 otherwise
