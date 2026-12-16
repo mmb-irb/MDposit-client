@@ -142,10 +142,11 @@ const completeMissingFields = (targetObject, defaultValuesObject) => {
 }
 
 // Viewer backend wrapper that owns the data-download hook, kept separate from ViewerWithControls so a
-// parent key can remount just this subtree to load a different atom subset. The remount is what forces
-// the reload: neither useViewerData (dedupes by URL) nor the NGL backend (dedupes stage components by
-// name) re-fetches when a live component's atom subset changes. This is how the reduced membrane view
-// swaps its atoms without tearing down the surrounding controls (settings panel, backend, speed, ...).
+// parent key can remount just this subtree to load other data. The remount is what forces the reload:
+// neither useViewerData (dedupes by URL) nor the viewer backends (dedupe stage components by name and
+// find data by URL path) re-fetch when a live component changes. This is how the reduced membrane view
+// swaps its atoms, and how another project or MD is loaded, without tearing down the surrounding
+// controls (settings panel, backend, speed, ...).
 const ManagedViewer = forwardRef(
   (
     {
@@ -797,9 +798,12 @@ const ViewerWithControls = forwardRef(
               {/* waitForTopology). topology is a getter running useAPI hooks, so it starts undefined and settles */}
               {/* later; mounting before the reduced subset is known would start in 'full' mode then flip */}
               {/* viewerReloadKey once it resolves, remounting mid-load and stranding in-flight requests. */}
+              {/* Pages stay mounted when the user moves to another project or MD, but the viewer data and stage */}
+              {/* belong to one MD: their URL paths (e.g. '/structure') are relative to it. So mount a new viewer */}
+              {/* for every MD, or the previous structure would get the new coordinates. */}
               {(topology || !waitForTopology) && (
                 <ManagedViewer
-                  key={viewerReloadKey}
+                  key={`${accessionAndMdNumber}/${viewerReloadKey}`}
                   Viewer={Viewer}
                   ref={viewerRef}
                   components={effectiveComponents}
