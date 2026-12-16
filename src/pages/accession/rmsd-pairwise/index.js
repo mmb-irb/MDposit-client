@@ -398,6 +398,7 @@ const RmsdPairwise = () => {
               legendTitle={'RMSD (Å)'}
               xTitle={'Frames'}
               yTitle={'Frames'}
+              reverseY
             />
           </CardContent>
         </Card>

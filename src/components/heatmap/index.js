@@ -32,6 +32,8 @@ const Heatmap = ({
   aspectRatio,
   // Blend neighbouring cells, for data sampled from a continuous surface
   smooth,
+  // Draw the first row at the bottom instead of at the top
+  reverseY = false,
 }) => {
   // Data processing
   const {
@@ -136,17 +138,18 @@ const Heatmap = ({
     const maxValue = customMaxValue ?? Math.max(...validValues);
 
     // Save all processed data
+    // Rows are reversed once reduced, so the first row is drawn at the bottom
     return {
-      data: data,
+      data: reverseY ? [...data].reverse() : data,
       xLabels: xLabels,
-      yLabels: yLabels,
+      yLabels: reverseY ? [...yLabels].reverse() : yLabels,
       minValue: minValue,
       maxValue: maxValue,
       xstep,
       ystep,
     };
     // WARNING: Changes in 'inputData' may be not detected
-  }, [inputData, xMaxCells, yMaxCells, customMinValue, customMaxValue]);
+  }, [inputData, xMaxCells, yMaxCells, customMinValue, customMaxValue, reverseY]);
 
   // Render loading or error messages according with the API response
   if (!inputData) return 'Heatmap Error: No "inputData" was provided';
@@ -163,7 +166,9 @@ const Heatmap = ({
     yAxisValue,
   }) => {
     const realXIndex = xstep <= 1 ? xIndex : Math.round(xIndex * xstep);
-    const realYIndex = ystep <= 1 ? yIndex : Math.round(yIndex * ystep);
+    // If rows were reversed then get the index in the reduced dataset before reversing it
+    const reducedYIndex = reverseY ? data.length - 1 - yIndex : yIndex;
+    const realYIndex = ystep <= 1 ? reducedYIndex : Math.round(reducedYIndex * ystep);
     return {
       xIndex: realXIndex,
       yIndex: realYIndex,
