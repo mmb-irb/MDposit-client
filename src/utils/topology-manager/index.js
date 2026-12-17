@@ -20,6 +20,7 @@ import {
   isEmptyObj
 } from 'src/utils/auxiliar-functions';
 // Functions te setup some predefined viewer representations
+import { schemeTableau10, schemeDark2 } from 'd3';
 import getDefaultRepresentations from './get-default-reprensetations';
 import getEpitopesRepresentations from './get-epitopes-representations';
 // Import the Selection class to better handle atom selections
@@ -402,6 +403,12 @@ class Residue {
   }
 };
 
+// The color of every chain, by its index in the topology
+// It is used in the default representations of the viewer and in analyses which are shown by chain (e.g. RMSDs)
+// This way chains have the same color in the viewer and in the analyses
+// Colors are repeated when there are more chains than colors
+export const CHAIN_COLORS = [...schemeTableau10, ...schemeDark2];
+
 // Set a chain handler
 class Chain {
   // Constructor expects the chain index
@@ -415,6 +422,10 @@ class Chain {
   }
   get letter () {
     return this.name;
+  }
+  // Get the chain color
+  get color () {
+    return CHAIN_COLORS[this.index % CHAIN_COLORS.length];
   }
   // Get the metadata chain name
   get metadataChainName () {
@@ -446,6 +457,23 @@ class Chain {
   // Get the residue sequence
   get sequence () {
     return this.sequences[this.index];
+  }
+  // Get the names of the UniProt references in this chain
+  // Proteins which are not referable, whose reference was not found or which are missing in the database are skipped
+  get proteinNames () {
+    const names = new Set();
+    const seenReferences = new Set();
+    for (const residue of this.iterresidues()) {
+      const referenceIndex = residue.referenceIndex;
+      if (referenceIndex == null || seenReferences.has(referenceIndex)) continue;
+      seenReferences.add(referenceIndex);
+      if (residue.referenceType !== 'protein') continue;
+      const referenceId = residue.referenceId;
+      if (referenceId === 'noref' || referenceId === 'notfound') continue;
+      const name = residue.referenceName;
+      if (name) names.add(name);
+    }
+    return [...names];
   }
   // Iterate chain residues
   * iterresidues () {

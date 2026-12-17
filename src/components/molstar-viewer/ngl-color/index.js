@@ -20,6 +20,9 @@ const NGL_UNIFORM_COLOR = 0xffffff;
 // Matches hexadecimal colors, both long and short (e.g. "#e60000" or "#0f0")
 const HEX_COLOR_REGEX = /^#([0-9a-f]{6}|[0-9a-f]{3})$/i;
 
+// Tell if a color is hexadecimal (e.g. the color of a chain in the default representations)
+export const isHexColor = color => typeof color === 'string' && HEX_COLOR_REGEX.test(color);
+
 // Get the molstar color theme for one of this app's NGL representation colors
 // It may be a coloring method, a color name (any CSS color name, as in NGL) or a hexadecimal color
 // Unknown colors are colored by chain

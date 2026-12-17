@@ -19,6 +19,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Info from '../../info';
+import { isHexColor } from '../../molstar-viewer/ngl-color';
 import style from './style.module.css';
 import {
   NGL_DRAWING_METHODS,
@@ -170,6 +171,10 @@ const RepresentationsManager = memo(
                     ) : representation.customScheme ? (
                       <option value={'custom'}>{'Custom'}</option>
                     ) : null}
+                    {/* Default representations colored by chain have the chain color in hexadecimal */}
+                    {isHexColor(representation.color) && (
+                      <option value={representation.color}>{'Chain color'}</option>
+                    )}
                     
                     {NGL_COLORING_METHODS.map((cm, i) => (
                       <option key={i} value={cm.value}>

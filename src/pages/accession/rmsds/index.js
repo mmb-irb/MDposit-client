@@ -22,8 +22,11 @@ import useAPI from '../../../hooks/use-api';
 import { ProjectCtx } from '../../../contexts';
 
 import { BASE_PATH_PROJECTS } from '../../../utils/constants';
+import { CHAIN_COLORS } from '../../../utils/topology-manager';
 
 import { getMeanAndStdv } from '../../../utils/statistics';
+
+import { quantize, interpolateTurbo } from 'd3';
 
 import style from './style.module.css';
 import ink from '../../../utils/ink';
@@ -39,7 +42,24 @@ const tabs = [
   { reference: 'average', type: 'tmscore', label: 'Average TM score' },
 ];
 
-const colors = ['black', 'red', 'orange', 'yellow'];
+// Get the color of every RMSD
+// Chain RMSDs have the color of their chain, which is also its color in the viewer (see CHAIN_COLORS)
+// The global RMSD is black, which is replaced by the text color in dark mode
+// The rest (e.g. ligands) take the chain colors which are not used by any chain RMSD
+// If these colors fall short then the rest are spread along the turbo scale
+// The turbo extremes are skipped since they are too dark or too light to be distinguished from the background
+const getColors = (rmsds, topology) => {
+  const colors = rmsds.map(rmsd => {
+    if (rmsd.group === 'global') return 'black';
+    if (rmsd.chain !== undefined && topology) return topology.getChainByIndex(rmsd.chain).color;
+    return null;
+  });
+  const freeColors = CHAIN_COLORS.filter(color => !colors.includes(color));
+  const missingCount = colors.filter(color => color === null).length;
+  if (missingCount > freeColors.length)
+    freeColors.push(...quantize(t => interpolateTurbo(0.05 + t * 0.85), missingCount - freeColors.length));
+  return colors.map(color => color === null ? freeColors.shift() : color);
+};
 
 const cents = num => Math.round(num * 100) / 100;
 
@@ -69,7 +89,7 @@ const getBlocksMeanAndStdv = (means, stdvs, step, totalFrames) => {
 
 const Rmsds = () => {
   // Get the metadata
-  const { accessionAndMdNumber, metadata, analyses, populations } = useContext(ProjectCtx);
+  const { accessionAndMdNumber, metadata, analyses, populations, topology } = useContext(ProjectCtx);
   // Note that TM scores is not mandatory to load this page
   // Actually a simulation with no protein will have no TM score, so it is normal
   const hasTMscore = analyses.includes('tmscores');
@@ -118,10 +138,10 @@ const Rmsds = () => {
     const rmsds = {};
     // Set the default graph display for the rmsds (all true)
     const defaultDisplay = {};
-    let count = 0;
-    payload.data.forEach(rmsd => {
-      // Proceed only if this rmsd is from the set reference
-      if (rmsd.reference !== reference) return;
+    // Proceed only with rmsds from the set reference
+    const referenceRmsds = payload.data.filter(rmsd => rmsd.reference === reference);
+    const colors = getColors(referenceRmsds, topology);
+    referenceRmsds.forEach((rmsd, count) => {
       const dataset = {};
       // New format: version 1.0.0
       // The whole trajectory is analyzed and values are averaged in blocks of frames
@@ -155,7 +175,11 @@ const Rmsds = () => {
         dataset.maximum = rmsd.values.reduce((a, b) => Math.max(a, b), -Infinity);
       }
       dataset.color = colors[count];
-      count += 1;
+      // Chain groups have the index of their chain, so we can get the UniProt names of its proteins
+      // Note that old analyses have no chain index
+      dataset.proteinNames = rmsd.chain !== undefined && topology
+        ? topology.getChainByIndex(rmsd.chain).proteinNames
+        : [];
       const name = rmsd.group;
       rmsds[name] = dataset;
       defaultDisplay[name] = true;
@@ -215,7 +239,7 @@ const Rmsds = () => {
       xTooltip,
       xWeights,
     };
-  }, [metadata, rmsdsPayload, tmscoresPayload, selectedTab, populations]);
+  }, [metadata, rmsdsPayload, tmscoresPayload, selectedTab, populations, topology]);
 
   // Set when one point in the graph is selected
   const [selected, setSelected] = useState(null);
@@ -332,9 +356,9 @@ const Rmsds = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {Object.entries(rmsds).map(([key, rmsd], i) => (
+              {Object.entries(rmsds).map(([key, rmsd]) => (
                 <TableRow key={key}>
-                  <TableCell>
+                  <TableCell className={style['group-cell']}>
                     {
                       <FormControlLabel
                         onChange={() =>
@@ -346,10 +370,19 @@ const Rmsds = () => {
                         control={
                           <Checkbox
                             checked={display[key]}
-                            style={{ color: ink(colors[i]) }}
+                            style={{ color: ink(rmsd.color) }}
                           />
                         }
-                        label={key}
+                        label={
+                          <>
+                            {key}
+                            {rmsd.proteinNames && rmsd.proteinNames.length > 0 && (
+                              <span className={style['protein-names']}>
+                                {rmsd.proteinNames.join(', ')}
+                              </span>
+                            )}
+                          </>
+                        }
                       />
                     }
                   </TableCell>

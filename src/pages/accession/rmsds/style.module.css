@@ -5,3 +5,18 @@
 .margined-bottom {
   margin-bottom: 1em;
 }
+
+/* UniProt names of the proteins in a chain, next to the group name */
+.protein-names {
+  margin-left: 1ch;
+  opacity: 0.7;
+}
+.protein-names::before {
+  content: '-';
+  margin-right: 1ch;
+}
+
+/* Align the group names to the left, so checkboxes and long names wrapped in several lines are aligned */
+.group-cell {
+  text-align: left;
+}

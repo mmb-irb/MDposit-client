@@ -70,10 +70,13 @@ const DEFAULT_ORIENTATION_TRANSITION_DURATION = 750; // 750 ms
 
 const CHAIN_SELECTION = 'polymer and not hydrogen ';
 
-const isValidColor = colorName => {
+// Tell if a color is a CSS color (e.g. 'red' or '#4e79a7'), and not an NGL color scheme (e.g. 'chainid')
+// Browsers reject invalid colors, but they store valid colors in their own format (e.g. 'rgb(78, 121, 167)')
+export const isValidColor = colorName => {
+  if (typeof colorName !== 'string') return false;
   var s = new Option().style;
   s.color = colorName;
-  return s.color === colorName;
+  return s.color !== '';
 };
 
 // Set the number of bytes per element in trajectory data

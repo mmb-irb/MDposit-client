@@ -46,6 +46,8 @@ const getDefaultRepresentations = (topology, selectedResidueIndices = null) => {
     // Iterate the different chains
     // Every representation, no matter the type, will be organized as one per chain
     topology.iterchains().forEach(chain => {
+        // Remember where the representations of this chain start, to set their chain color at the end
+        const firstChainRep = reps.length;
         // Set the chain label
         const metadataChainName = chain.metadataChainName
         const chainLabel = metadataChainName
@@ -216,6 +218,11 @@ const getDefaultRepresentations = (topology, selectedResidueIndices = null) => {
         const otherClasses = new Set([ 'carbohydrate', 'other', 'unknown' ]);
         const otherResidues = chainResidues.filter(residue => otherClasses.has(residue.classification));
         representRest(otherResidues, 'other', 'spacefill', 'purple');
+        // Representations colored by chain are given the color of the chain explicitly
+        // This way chains have the same color in every viewer and in the analyses (see CHAIN_COLORS)
+        for (const representation of reps.slice(firstChainRep)) {
+            if (representation.color === 'chainid') representation.color = chain.color;
+        }
     });
     // Finally, for every representation, check if we have PBC residues
     // PBC regions are represented with reduced opacity

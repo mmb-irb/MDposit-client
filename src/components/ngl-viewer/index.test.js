@@ -149,3 +149,22 @@ describe('<NGLViewer /> initial camera', () => {
     });
   });
 });
+
+describe('isValidColor', () => {
+  let isValidColor;
+  beforeAll(async () => { ({ isValidColor } = await import('.')) });
+
+  // Default representations paint every chain with its hexadecimal color (see CHAIN_COLORS)
+  it('accepts color names and hexadecimal colors', () => {
+    expect(isValidColor('red')).toBe(true);
+    expect(isValidColor('#4e79a7')).toBe(true);
+    expect(isValidColor('#0f0')).toBe(true);
+  });
+
+  it('rejects NGL color schemes', () => {
+    expect(isValidColor('chainid')).toBe(false);
+    expect(isValidColor('element')).toBe(false);
+    expect(isValidColor('custom')).toBe(false);
+    expect(isValidColor(undefined)).toBe(false);
+  });
+});
