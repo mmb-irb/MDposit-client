@@ -39,6 +39,8 @@ const DSSP_CODES = [
 ];
 // Index of every code in the list above, which is the value of the code in the heatmap
 const CODE_INDICES = Object.fromEntries(DSSP_CODES.map(({ code }, i) => [code, i]));
+// Color of every code in the viewer, as a number
+const CODE_VIEWER_COLORS = Object.fromEntries(DSSP_CODES.map(({ code, color }) => [code, parseInt(color.substring(1), 16)]));
 
 // Groups of codes whose content is shown along the trajectory
 const CONTENT_GROUPS = [
@@ -49,6 +51,8 @@ const CONTENT_GROUPS = [
 
 // Color of the residues with no code in the viewer (e.g. ligands or water)
 const NO_CODE_COLOR = 0xffffff;
+// Mark of the viewer representations colored by the codes of the current frame
+const DSSP_REFERENCE = 'dssp';
 
 const Dssp = () => {
   // Track if the viewer is on screen, so it is only loaded when needed
@@ -88,6 +92,7 @@ const Dssp = () => {
     xTooltip,
     contentData,
     codeContents,
+    getFrameScheme,
     components,
     representations,
   } = useMemo(() => {
@@ -144,13 +149,11 @@ const Dssp = () => {
     const contentData = {};
     CONTENT_GROUPS.forEach(({ name, color }) => (contentData[name] = { data: [], color }));
     const codeCounts = Object.fromEntries(DSSP_CODES.map(({ code }) => [code, 0]));
-    const residueCodeCounts = residues.map(() => ({}));
     frames.forEach(codes => {
       const frameCounts = {};
       for (let r = 0; r < codes.length; r++) {
         const code = codes[r];
         frameCounts[code] = (frameCounts[code] || 0) + 1;
-        residueCodeCounts[r][code] = (residueCodeCounts[r][code] || 0) + 1;
       }
       for (const [code, count] of Object.entries(frameCounts))
         if (code in codeCounts) codeCounts[code] += count;
@@ -165,22 +168,30 @@ const Dssp = () => {
     const codeContents = Object.fromEntries(Object.entries(codeCounts)
       .map(([code, count]) => [code, count / totalCodes * 100]));
 
-    // Color every residue in the viewer by its most frequent code
-    const residueColors = {};
-    residues.forEach((residueIndex, r) => {
-      const counts = residueCodeCounts[r];
-      const mostFrequentCode = Object.keys(counts).reduce((a, b) => (counts[a] >= counts[b] ? a : b));
-      const codeIndex = CODE_INDICES[mostFrequentCode];
-      if (codeIndex === undefined) return;
-      residueColors[residueIndex] = parseInt(DSSP_CODES[codeIndex].color.substring(1), 16);
-    });
-    const colorScheme = ColormakerRegistry.addScheme(function () {
-      this.atomColor = atom => residueColors[atom.residueIndex] ?? NO_CODE_COLOR;
-    });
+    // Color residues in the viewer by their codes in the current frame
+    // Every frame has its own color scheme, which is made the first time the frame is shown
+    const residuePositions = {};
+    residues.forEach((residueIndex, r) => (residuePositions[residueIndex] = r));
+    const frameSchemes = new Map();
+    const getFrameScheme = frame => {
+      let scheme = frameSchemes.get(frame);
+      if (scheme) return scheme;
+      const codes = frames[frame];
+      scheme = ColormakerRegistry.addScheme(function () {
+        this.atomColor = atom => {
+          const r = residuePositions[atom.residueIndex];
+          if (r === undefined) return NO_CODE_COLOR;
+          return CODE_VIEWER_COLORS[codes[r]] ?? NO_CODE_COLOR;
+        };
+      });
+      frameSchemes.set(frame, scheme);
+      return scheme;
+    };
     const representations = defaultRepresentations.map(representation => ({
       ...representation,
       color: 'custom',
-      customScheme: colorScheme,
+      customScheme: getFrameScheme(0),
+      reference: DSSP_REFERENCE,
     }));
 
     // Load the analysed frames from the main trajectory
@@ -197,6 +208,7 @@ const Dssp = () => {
       xTooltip,
       contentData,
       codeContents,
+      getFrameScheme,
       components,
       representations,
     };
@@ -227,15 +239,29 @@ const Dssp = () => {
     viewerRef.current.currentFrame = frame;
   }, []);
 
-  // When the viewer is playing, mark the current frame in the graph
+  // Frame whose codes color the viewer, which starts with the first frame
+  const coloredFrameRef = useRef(0);
+
+  // When the viewer changes the frame, mark it in the graph and color the residues by their codes in this frame
+  // This is done without rendering this page again, which would draw the heatmap again
   const handleFrameProgress = useCallback(
     progress => {
-      if (!graphRef.current || !frames) return;
+      if (!frames) return;
       // Progress is a float number from 0 to 1
       const frame = Math.round(progress * (frames.length - 1));
-      graphRef.current.marks = [{ x: frame }];
+      if (graphRef.current) graphRef.current.marks = [{ x: frame }];
+      if (frame === coloredFrameRef.current || !viewerRef.current) return;
+      coloredFrameRef.current = frame;
+      const scheme = getFrameScheme(frame);
+      viewerRef.current.setFinalRepresentations(previousRepresentations => {
+        if (!previousRepresentations) return previousRepresentations;
+        return previousRepresentations.map(representation =>
+          representation.reference === DSSP_REFERENCE
+            ? { ...representation, customScheme: scheme }
+            : representation);
+      });
     },
-    [frames],
+    [frames, getFrameScheme],
   );
 
   // Show the residue, time and code when hovering a heatmap cell
@@ -319,6 +345,7 @@ const Dssp = () => {
             onProgress={handleFrameProgress}
             ref={viewerRef}
             framesSelect={false}
+            allowPlaying={false}
           />
         ) : (
           <div style={{ height: '50vh' }} />

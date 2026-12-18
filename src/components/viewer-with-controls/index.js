@@ -238,6 +238,9 @@ const ViewerWithControls = forwardRef(
       className,
       // Set if the viewer must play the simulation as soon as it appears
       startsPlaying = DEFAULT_STARTS_PLAYING,
+      // Set if the user may play the simulation
+      // Otherwise frames are only changed one by one or with the progress bar (e.g. when every frame has its own colors)
+      allowPlaying = true,
       // Closing callback
       close,
       // Nailing callback
@@ -437,7 +440,7 @@ const ViewerWithControls = forwardRef(
 
     // toggle states
     const [nailed, toggleNailed] = useToggleState(false);
-    const [playing, togglePlaying] = useToggleState(startsPlaying);
+    const [playing, togglePlaying] = useToggleState(startsPlaying && allowPlaying);
     const [spinning, toggleSpinning] = useToggleState(false);
     const [smooth, setSmooth] = useState(true);
     const [showBox, toggleShowBox] = useToggleState(false);
@@ -594,14 +597,14 @@ const ViewerWithControls = forwardRef(
           if (viewerRef.current) viewerRef.current.autoResize();
         }
         // Only handle spacebar if not typing in an input field
-        if (event.key === ' ' && event.target.tagName !== 'INPUT' && event.target.tagName !== 'TEXTAREA') {
+        if (allowPlaying && event.key === ' ' && event.target.tagName !== 'INPUT' && event.target.tagName !== 'TEXTAREA') {
           event.preventDefault(); // Prevent page scrolling
           togglePlaying(prev => !prev);
         }
       };
       document.addEventListener('keydown', handleKeyPress, false);
       return () => document.removeEventListener('keydown', handleKeyPress, false);
-    }, []);
+    }, [allowPlaying]);
 
     // Find out if there are residues under PBC (Periodic Boundary Conditions) in the topology
     // In case we have atom selections in all components, check if at least one is under PBC
@@ -931,7 +934,7 @@ const ViewerWithControls = forwardRef(
                     >
                       <FontAwesomeIcon icon={faStepBackward} />
                     </IconButton>
-                    <IconButton
+                    {allowPlaying && <IconButton
                       title={playing ? 'Pause' : 'Play'}
                       onClick={togglePlaying}
                       size="large"
@@ -952,7 +955,7 @@ const ViewerWithControls = forwardRef(
                           />
                         </div>
                       </div>
-                    </IconButton>
+                    </IconButton>}
                     <IconButton
                       title="Next frame"
                       onClick={handleNextFrame}
