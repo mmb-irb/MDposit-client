@@ -136,7 +136,9 @@ describe('<MolstarViewer /> tooltip', () => {
     plugin.canvas3dContext = { canvas: { getBoundingClientRect: () => ({ left: 63, top: 176 }) } };
     createPluginUI.mockResolvedValue(plugin);
     const residue = { chainName: 'A', chain: {}, number: 7 };
-    renderViewer({ topology: { getAtomByIndex: () => ({ residue }) }, ...props });
+    const { container } = renderViewer({ topology: { getAtomByIndex: () => ({ residue }) }, ...props });
+    // There is no layout in jsdom, so give the viewer a size, since the tooltip is kept inside it
+    container.firstChild.getBoundingClientRect = () => ({ left: 0, top: 0, right: 800, bottom: 600 });
     await act(async () => {});
     vi.useFakeTimers();
     act(() => {
@@ -151,7 +153,7 @@ describe('<MolstarViewer /> tooltip', () => {
     // The mouse is at 275, 189 in the window
     await hoverViewer({}, [212, 13]);
     const tooltip = screen.getByText(/Atom 5 \(CA\)/);
-    // There is no layout in jsdom, so the tooltip is just 3 pixels away from the mouse
+    // The tooltip has no size in jsdom, so it is just 3 pixels away from the mouse
     expect([tooltip.style.left, tooltip.style.top]).toEqual(['278px', '192px']);
   });
 
