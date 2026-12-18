@@ -274,18 +274,20 @@ const Dssp = () => {
 
   return (
     <>
-      <Card>
-        <Heatmap
-          inputData={heatmapData}
-          colorScale={colorScale}
-          onTooltip={handleHeatmapTooltip}
-          onClick={handleHeatmapClick}
-          xTitle={xAxisLabel}
-          yTitle={'Residues'}
-          minValue={0}
-          maxValue={DSSP_CODES.length - 1}
-        />
-        <CardContent>
+      <Card className={style.heatmapcard}>
+        <div className={style.heatmap}>
+          <Heatmap
+            inputData={heatmapData}
+            colorScale={colorScale}
+            onTooltip={handleHeatmapTooltip}
+            onClick={handleHeatmapClick}
+            xTitle={xAxisLabel}
+            yTitle={'Residues'}
+            minValue={0}
+            maxValue={DSSP_CODES.length - 1}
+          />
+        </div>
+        <CardContent className={style.legendcontent}>
           <SimpleLegend entries={legendEntries} className={style.legend} />
         </CardContent>
       </Card>

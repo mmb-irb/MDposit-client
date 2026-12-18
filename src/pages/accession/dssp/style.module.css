@@ -1,7 +1,36 @@
+/* The heatmap with the legend on its right */
+.heatmapcard {
+  display: flex;
+  align-items: center;
+}
+
+.heatmap {
+  flex: 1;
+  min-width: 0;
+}
+
+.legendcontent {
+  flex: none;
+}
+
 .legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* In narrow screens the legend goes under the heatmap */
+@media (max-width: 900px) {
+  .heatmapcard {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
 }
 
 .graphcard {
