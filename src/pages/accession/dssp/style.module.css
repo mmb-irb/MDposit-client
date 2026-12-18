@@ -1,0 +1,32 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.graphcard {
+  display: inline-block;
+  width: 55%;
+  height: 400px;
+}
+
+.graphcontent {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.graph {
+  flex: 1;
+  min-height: 0;
+}
+
+.nglcard {
+  display: inline-block;
+  width: 45%;
+  height: 400px;
+}
+
+.container {
+  height: 100%;
+}

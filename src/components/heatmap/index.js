@@ -39,6 +39,8 @@ const Heatmap = ({
   legendTitle = '',
   // Colors to represent the values range from lower to higher (e.g. ['red', 'white', 'blue'])
   colorPlan,
+  // Function to get the color of every value, which overrides the color plan (e.g. for categories)
+  colorScale,
   // Titles for x and y axes
   xTitle,
   yTitle,
@@ -240,6 +242,7 @@ const Heatmap = ({
         xAxisValues={xLabels}
         yAxisValues={yLabels}
         colorPlan={colorPlan}
+        colorScale={colorScale}
         xAxisLabel={xTitle}
         yAxisLabel={yTitle}
         onClick={handleMouseClick}

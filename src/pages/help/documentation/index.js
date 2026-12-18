@@ -752,6 +752,48 @@ export const documentation = [
         ),
       },
       {
+        id: 'dssp',
+        header: 'Secondary structure',
+        body: (
+          <>
+            The secondary structure analysis assigns a DSSP code to every protein
+            residue for up to 1000 frames along the trajectory (fewer for proteins
+            over 4000 residues). Codes come from the hydrogen bond patterns of the
+            protein backbone: alpha helix (H), 3-10 helix (G), pi helix (I),
+            polyproline II helix (P), strand (E), isolated bridge (B), turn (T),
+            bend (S) and loop (~). Residues under periodic boundary conditions
+            (PBC) and coarse grained residues are not analysed.
+            <br />
+            <br />
+            This analysis is powered by <TextLink name={'Gromacs'} id={'gromacs'} />{' '}
+            (gmx dssp, an implementation of DSSP 4).
+          </>
+        ),
+        page: (
+          <>
+            This is the secondary structure analysis.
+            <br />
+            <br />
+            The heatmap shows the code of every residue (vertical axis) along the
+            trajectory (horizontal axis), in time or frames. The heatmap is{' '}
+            {interactive()}. Use the mouse wheel to zoom in and drag it to move
+            around. Hover any cell to show its residue, time and code.{' '}
+            {interactive('Click any cell')} to make the {viewer} represent the
+            corresponding frame and highlight the residue. The legend below shows
+            the percentage of every code over all residues and frames.
+            <br />
+            <br />
+            The graph displays the percentage of residues in helices, strands and
+            other codes along the trajectory. Click any point in the graph to make
+            the viewer represent the corresponding frame.
+            <br />
+            <br />
+            The viewer shows the trajectory. Every residue is coloured by its most
+            frequent code along the trajectory, with the colors of the legend.
+          </>
+        ),
+      },
+      {
         id: 'dist-perres',
         header: 'Distance per residue',
         body: (

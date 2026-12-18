@@ -74,6 +74,7 @@ export const NICE_NAMES = new Map([
     ['mutations', 'Mutations'],
     ['epitopes', 'Epitopes'],
     ['sasa', 'Solvent accessible surface'],
+    ['dssp', 'Secondary structure'],
     ['populations', 'Populations'],
     ['markov', 'Markov Graph'],
     ['clusters', 'Clusters'],

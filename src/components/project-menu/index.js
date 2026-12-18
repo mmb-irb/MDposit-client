@@ -40,6 +40,7 @@ const tabs = [
           'fluctuation',
           'pca',
           'sasa',
+          'dssp',
           'clusters',
           'dihenergies'
         ],
