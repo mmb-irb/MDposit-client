@@ -1857,8 +1857,8 @@ export const documentation = [
             interactively. Use the mouse inside the viewer to move, rotate or zoom
             the camera. You can get topology data of any atom by placing the mouse
             over it. Also some controls are available under the viewer in order to
-            play/pause the trajectory, go fullscreen or change the viewer
-            settings. Place the mouse over any button to show a summary title.
+            play/pause the trajectory, take a picture or record a video, go
+            fullscreen or change the viewer settings. Place the mouse over any button to show a summary title.
             Note that this is not the whole trajectory, but a small subset of
             frames picked along the trajectory. You can modify the number of
             frames to be loaded from the settings menu.

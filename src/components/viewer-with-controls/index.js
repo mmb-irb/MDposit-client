@@ -34,6 +34,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 // Load components used specifically in the viewer with controls
 import RepresentationsManager from './representations-manager';
+import CaptureMenu from './capture-menu';
 import SettingsControls, { MolstarViewer } from './settings-controls';
 
 import { get, setAsync } from '../../utils/storage';
@@ -55,6 +56,13 @@ import connectionLevel, {
 } from '../../utils/connection-level';
 import reducedMotion from '../../utils/reduced-motion';
 import useMembraneReducedView from './use-membrane-reduced-view';
+import {
+  captureScreen,
+  convertPicture,
+  getCaptureFilename,
+  downloadBlob,
+  startRecording,
+} from '../../utils/viewer-capture';
 // Import CSS style
 import { useColorScheme } from '@mui/material/styles';
 
@@ -589,6 +597,54 @@ const ViewerWithControls = forwardRef(
     const handlerFullscreenButton = useCallback(
       () => { if (containerRef.current) screenfull.toggle(containerRef.current) }, []);
 
+    // Read the background when capturing every video frame, since it may change while recording
+    const captureBackgroundRef = useRef(null);
+    captureBackgroundRef.current = darkBackground ? 'black' : 'white';
+
+    // Save a picture of the current view, either rendered by the viewer or copied from the screen
+    const [takingPicture, setTakingPicture] = useState(false);
+    const handlePicture = useCallback(async (method, format) => {
+      const viewer = viewerRef.current;
+      // The viewer may not be ready yet
+      if (!viewer || !viewer.canvas) return;
+      setTakingPicture(true);
+      try {
+        const picture = method === 'screen'
+          ? await captureScreen(viewer.canvas, captureBackgroundRef.current, format)
+          : await convertPicture(await viewer.takePicture(), format);
+        downloadBlob(picture, getCaptureFilename(accessionAndMdNumber, format.name));
+      } finally {
+        setTakingPicture(false);
+      }
+    }, [accessionAndMdNumber]);
+
+    // Record a video of the viewer until the user stops it
+    const [recording, setRecording] = useState(false);
+    const stopRecordingRef = useRef(null);
+    const handleRecord = useCallback(format => {
+      // The viewer may not be ready yet
+      if (!viewerRef.current || !viewerRef.current.canvas) return;
+      stopRecordingRef.current = startRecording({
+        format,
+        // The canvas changes if the user switches the viewer while recording
+        getCanvas: () => viewerRef.current && viewerRef.current.canvas,
+        getBackground: () => captureBackgroundRef.current,
+        onFinish: video => {
+          stopRecordingRef.current = null;
+          setRecording(false);
+          downloadBlob(video, getCaptureFilename(accessionAndMdNumber, format.name));
+        },
+      });
+      setRecording(true);
+    }, [accessionAndMdNumber]);
+    const handleStopRecording = useCallback(() => {
+      if (stopRecordingRef.current) stopRecordingRef.current();
+    }, []);
+    // Finish the video, if any, when the viewer is closed or it moves to another project or MD
+    useEffect(() => () => {
+      if (stopRecordingRef.current) stopRecordingRef.current();
+    }, [accessionAndMdNumber]);
+
     // Exit the options menu by pressing the escape key and handle spacebar for play/pause
     useEffect(() => {
       const handleKeyPress = event => {
@@ -967,6 +1023,13 @@ const ViewerWithControls = forwardRef(
                 )}
               </div>
               <div>
+                <CaptureMenu
+                  onPicture={handlePicture}
+                  onRecord={handleRecord}
+                  onStop={handleStopRecording}
+                  takingPicture={takingPicture}
+                  recording={recording}
+                />
                 <IconButton
                   title={`${isFullscreen ? 'Exit' : 'Go'} fullscreen`}
                   onClick={handlerFullscreenButton}

@@ -1,0 +1,25 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  padding: 1em;
+  font-size: 0.875rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+/* Disabled buttons ignore the mouse by default, which would hide the title telling why they are disabled */
+.panel .option:disabled {
+  pointer-events: auto;
+  cursor: not-allowed;
+}
+
+.note {
+  max-width: 17rem;
+  color: var(--mui-palette-text-secondary);
+}

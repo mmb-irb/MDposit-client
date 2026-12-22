@@ -1597,6 +1597,21 @@ const MolstarViewer = memo(
         () => ({
           // Molstar resizes its canvas alone, since it observes the size of its parent element
           autoResize: () => {},
+          // The canvas to record videos from
+          get canvas() {
+            return molstar?.canvas3dContext?.canvas || null;
+          },
+          // Get a PNG blob of the current view, with twice the size of the viewer as in the NGL viewer
+          async takePicture() {
+            const { viewportScreenshot } = molstar.helpers;
+            const { clientWidth, clientHeight } = molstar.canvas3dContext.canvas;
+            viewportScreenshot.behaviors.values.next({
+              ...viewportScreenshot.values,
+              resolution: { name: 'custom', params: { width: clientWidth * 2, height: clientHeight * 2 } },
+            });
+            const dataUri = await viewportScreenshot.getImageDataUri();
+            return (await fetch(dataUri)).blob();
+          },
           // Output the current orientation/focus in console
           // Note: this is for the developer, not for the regular user
           // It is printed in the NGL format, which is the one stored in the ORIENTATION metadata

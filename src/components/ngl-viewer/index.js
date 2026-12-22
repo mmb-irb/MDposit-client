@@ -269,6 +269,9 @@ const NGLViewer = memo(
       // Set the content of the tooltip in JSX format
       const [tooltipContent, setTooltipContent] = useState(null);
 
+      // Set if a picture is being taken, when the scene must stay still
+      const [takingPicture, setTakingPicture] = useState(false);
+
       // Set the NGL parsed topologies
       const [ parsedTopologies, setParsedTopologies ] = useState([]);
       // Store the URLs of those topologies already started to be parsed
@@ -1408,7 +1411,7 @@ const NGLViewer = memo(
         // WARNING: Pausing the player when there is no trajectory may seem redundant
         // However, if not paused, the surface representations never stop to be calculated
         if (noTrajectory) player.pause();
-        else player[playing && isInView ? 'play' : 'pause']();
+        else player[playing && isInView && !takingPicture ? 'play' : 'pause']();
         // Removing NGL while the animation is playing is fatal
         // This raises the error "Uncaught TypeError: this._bindings is undefined"
         // Set a cleanup function to prevent fatal errors
@@ -1417,6 +1420,7 @@ const NGLViewer = memo(
         mainNglFile,
         playing,
         isInView,
+        takingPicture,
         noTrajectory,
         bounce,
       ]);
@@ -1439,14 +1443,15 @@ const NGLViewer = memo(
 
       // spinning
       useEffect(() => {
+        const mustSpin = spinning && !takingPicture;
         if (
           stageRef.current &&
           stageRef.current.spinAnimation &&
-          spinning === stageRef.current.spinAnimation.paused
+          mustSpin === stageRef.current.spinAnimation.paused
         ) {
           stageRef.current.toggleSpin();
         }
-      }, [spinning]);
+      }, [spinning, takingPicture]);
 
       // smoothing, player interpolation
       useEffect(() => {
@@ -1765,6 +1770,22 @@ const NGLViewer = memo(
         ref,
         () => ({
           autoResize: handleResize,
+          // The canvas to record videos from, which is missing while it is used to take a picture
+          get canvas() {
+            if (!stageRef.current || takingPicture) return null;
+            return stageRef.current.viewer.renderer.domElement;
+          },
+          // Get a PNG blob of the current view, with twice the size of the viewer
+          async takePicture() {
+            // NGL renders the picture by tiles, one after the other, so nothing must move meanwhile
+            // Use flushSync to have the trajectory and the spin already stopped when NGL starts
+            flushSync(() => setTakingPicture(true));
+            try {
+              return await stageRef.current.makeImage({ factor: 2, antialias: true });
+            } finally {
+              setTakingPicture(false);
+            }
+          },
           // Output the current orientation/focus in console
           // Note: this is for the developer, not for the regular user
           displayFocus() {
@@ -1822,7 +1843,7 @@ const NGLViewer = memo(
             }
           },
         }),
-        [mainComponent, trajectories, handleResize],
+        [mainComponent, trajectories, handleResize, takingPicture],
       );
 
       // workaround to have multiple ref logic on one element
@@ -1852,6 +1873,8 @@ const NGLViewer = memo(
             <div ref={tooltipRef} className={style.tooltip}>
               {tooltipContent}
             </div>
+            {/* Hide the tiles of the picture, which NGL renders in the visible canvas */}
+            {takingPicture && <div className={style['picture-cover']} />}
           </div>
           {import.meta.env.DEV && (
             <div style={debugFpsBadgeStyle}>{debugFps.toFixed(1)} fps</div>
