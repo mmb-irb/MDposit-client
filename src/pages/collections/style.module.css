@@ -128,3 +128,18 @@ th.center {
 .chips {
   margin: 0.2em;
 }
+
+/* The search bar with the collection type selector on its right */
+.search-row {
+  display: flex;
+  gap: 1em;
+}
+
+.type-selector {
+  flex: 0 0 12em;
+}
+
+/* Make the selector as tall as the search bar */
+.type-selector > div {
+  height: 100%;
+}

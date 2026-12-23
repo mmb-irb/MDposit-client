@@ -47,13 +47,11 @@ const DEFAULT_LIMIT = 10;
 
 // Set the available collection types and their labels in the selector
 // Only datasets are listed by default. The type is set in the URL when it is not the default one
-const ALL_TYPES = 'all';
 const DEFAULT_TYPE = 'dataset';
 const COLLECTION_TYPES = {
     dataset: 'Datasets',
     paper: 'Papers',
     family: 'Families',
-    [ALL_TYPES]: 'All',
 };
 
 // This component relies in the location search (the URL) to set the API query
@@ -67,7 +65,10 @@ const CollectionBrowser = () => {
     const search = useMemo(() => parseLocationSearch(location.search), [location.search]);
 
     // Get the collection type to be listed
-    const type = search.type || DEFAULT_TYPE;
+    // Unknown types in the URL are ignored
+    const type = COLLECTION_TYPES[search.type] ? search.type : DEFAULT_TYPE;
+    // Only datasets have logos
+    const showLogo = type === 'dataset';
 
     // Convert the specified object back to a single encoded string for the query
     const searchString = useMemo(() => {
@@ -75,10 +76,9 @@ const CollectionBrowser = () => {
         if (search.page) searchParameters.page = search.page;
         if (search.limit) searchParameters.limit = search.limit;    
         // Collections must match all filters
-        const filters = [];
-        if (type !== ALL_TYPES) filters.push(buildFilter('references.collections.type', '==', type));
+        const filters = [buildFilter('references.collections.type', '==', type)];
         if (search.search) filters.push(buildFilter('references.collections.name', '~=', search.search));
-        if (filters.length > 0) searchParameters.filter = filters;
+        searchParameters.filter = filters;
         return stringifyQuery(searchParameters);
     }, [search, type]);
 
@@ -145,20 +145,22 @@ const CollectionBrowser = () => {
     return (
 
         <div ref={componentRef}>
-            <SearchBar/>
-            <FormControl size="small" style={{ marginTop: '1em', minWidth: '12em' }}>
-                <InputLabel id="collection-type-label">Collection type</InputLabel>
-                <Select
-                    labelId="collection-type-label"
-                    label="Collection type"
-                    value={type}
-                    onChange={handleTypeChange}
-                >
-                    {Object.entries(COLLECTION_TYPES).map(([value, label]) =>
-                        <MenuItem key={value} value={value}>{label}</MenuItem>
-                    )}
-                </Select>
-            </FormControl>
+            <div className={style['search-row']}>
+                <SearchBar/>
+                <FormControl className={style['type-selector']}>
+                    <InputLabel id="collection-type-label">Collection type</InputLabel>
+                    <Select
+                        labelId="collection-type-label"
+                        label="Collection type"
+                        value={type}
+                        onChange={handleTypeChange}
+                    >
+                        {Object.entries(COLLECTION_TYPES).map(([value, label]) =>
+                            <MenuItem key={value} value={value}>{label}</MenuItem>
+                        )}
+                    </Select>
+                </FormControl>
+            </div>
             {/* Render a 'no results' card when there are no results for the last search */}
             {noResults ? (
             <Card className={style['no-results-card']} style={{ marginTop: '1em' }}>
@@ -175,7 +177,7 @@ const CollectionBrowser = () => {
                         <TableCell className={style.center} style={{ minWidth: '15%' }}>name</TableCell>
                         <TableCell className={style.center}>summary</TableCell>
                         <TableCell className={style.center}>system keywords</TableCell>
-                        <TableCell className={style.center}>logo</TableCell>
+                        {showLogo && <TableCell className={style.center}>logo</TableCell>}
                         <TableCell className={style.center}>size</TableCell>
                     </TableRow>
                 </TableHead>
@@ -194,6 +196,7 @@ const CollectionBrowser = () => {
                             data={reference} // Load reference data (id, name, description, image URL, ...)
                             highlight={search.search} // Load the highlight
                             index={index} // Load the index
+                            showLogo={showLogo} // Set if the logo column is displayed
                             key={index} // Add a key for react to do not complain
                         />
                     )}
@@ -202,7 +205,7 @@ const CollectionBrowser = () => {
                     <Pagination
                         matchCount={matchCount}
                         itemLabel="references"
-                        colSpan={5}
+                        colSpan={showLogo ? 5 : 4}
                         search={search}
                         location={location}
                         history={history}

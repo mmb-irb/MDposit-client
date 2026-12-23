@@ -56,9 +56,20 @@ describe('CollectionBrowser', () => {
     ]);
   });
 
-  it('does not filter by type when all types are requested', () => {
+  it('lists datasets when the type in the URL is unknown', () => {
     renderWith(payload, '?type=all');
-    expect(getRequestedFilters()).toEqual([]);
+    expect(getRequestedFilters()).toEqual(["references.collections.type=eq='dataset'"]);
+  });
+
+  it('shows the logo column only for datasets', () => {
+    renderWith(payload, '');
+    expect(screen.queryByText('logo')).not.toBeNull();
+    cleanup();
+    renderWith(payload, '?type=paper');
+    expect(screen.queryByText('logo')).toBeNull();
+    cleanup();
+    renderWith(payload, '?type=family');
+    expect(screen.queryByText('logo')).toBeNull();
   });
 
   it('changes the listed type with the selector and goes back to the first page', () => {

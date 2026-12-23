@@ -15,7 +15,7 @@ import { buildFilter, buildReturn, stringifyQuery } from '../../utils/filters';
 // CSS style
 import style from './style.module.css';
 
-const Row = ({ data, highlight, index }) => {
+const Row = ({ data, highlight, index, showLogo }) => {
   // Using the options API endpoint, get a summary of values from simulations in this collection
   const filter = stringifyQuery({ filter: buildFilter('metadata.COLLECTIONS', '==', data.id) });
   const optionsUrl = `${BASE_PATH_PROJECTS}/options?${filter}&${buildReturn(['metadata.SYSKEYS'])}`;
@@ -63,14 +63,14 @@ const Row = ({ data, highlight, index }) => {
         )}
       </TableCell>
       {/* preview */}
-      <TableCell className={`${style.center} ${style['col-preview']}`}>
+      {showLogo && <TableCell className={`${style.center} ${style['col-preview']}`}>
         {data.image && <LogoImg
           src={data.image}
           className={style['preview-img']}
           loading="lazy"
           alt={`Collection logo`}
         />}
-      </TableCell>
+      </TableCell>}
       {/* size */}
       <TableCell className={style.center}>
         {projectsLoading && <Loading />}
