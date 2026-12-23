@@ -51,9 +51,11 @@ const Collection = () => {
     }, [referenceData]);
 
     // Using the options API endpoint, get a summary of values from simulations in this collection
-    const collectionFilter = buildFilter('metadata.COLLECTIONS', '==', collectionId);
+    // Use the id in the reference, since the one in the URL may be a collection accession (e.g. 'MDC-A0001')
+    const collectionFilter = reference && buildFilter('metadata.COLLECTIONS', '==', reference.id);
     const returned = buildReturn(Object.values(PROJECT_OPTIONS));
-    const optionsUrl = `${BASE_PATH_PROJECTS}/options?${stringifyQuery({ filter: collectionFilter })}&${returned}`;
+    const optionsUrl = collectionFilter ?
+        `${BASE_PATH_PROJECTS}/options?${stringifyQuery({ filter: collectionFilter })}&${returned}` : null;
     const { payload: optionsPayload, error: optionsError } = useAPI(optionsUrl);
 
     // Set also the internal filters for the project browser
@@ -62,6 +64,7 @@ const Collection = () => {
     if (referenceLoading) return <Loading />;
     if (referenceError) return referenceError.toString();
     if (optionsError) return optionsError.toString();
+    if (!reference) return <Loading />;
     
     // Return the accession routes
     return (<>

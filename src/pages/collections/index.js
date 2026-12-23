@@ -29,6 +29,7 @@ import useAPI from '../../hooks/use-api';
 
 // Constants
 import { BASE_VERSIONED_PATH } from '../../utils/constants';
+import { COLLECTION_ACCESSION_PATTERN } from 'mddb-database/utils/constants';
 // Auxiliar functions
 import { parseLocationSearch } from '../../utils/auxiliar-functions';
 import { buildFilter, stringifyQuery } from '../../utils/filters';
@@ -76,9 +77,15 @@ const CollectionBrowser = () => {
         if (search.page) searchParameters.page = search.page;
         if (search.limit) searchParameters.limit = search.limit;    
         // Collections must match all filters
-        const filters = [buildFilter('references.collections.type', '==', type)];
-        if (search.search) filters.push(buildFilter('references.collections.name', '~=', search.search));
-        searchParameters.filter = filters;
+        // If the search is a collection accession (e.g. 'MDC-A0001') then search it among all types
+        const text = (search.search || '').trim();
+        if (COLLECTION_ACCESSION_PATTERN.test(text))
+            searchParameters.filter = [buildFilter('references.collections.accession', '==', text.toUpperCase())];
+        else {
+            const filters = [buildFilter('references.collections.type', '==', type)];
+            if (text) filters.push(buildFilter('references.collections.name', '~=', text));
+            searchParameters.filter = filters;
+        }
         return stringifyQuery(searchParameters);
     }, [search, type]);
 

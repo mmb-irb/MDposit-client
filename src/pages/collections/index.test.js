@@ -56,6 +56,11 @@ describe('CollectionBrowser', () => {
     ]);
   });
 
+  it('searches accessions among all types, no matter the case', () => {
+    renderWith(payload, '?search=mdc-a000o');
+    expect(getRequestedFilters()).toEqual(["collectionAccession=eq='MDC-A000O'"]);
+  });
+
   it('lists datasets when the type in the URL is unknown', () => {
     renderWith(payload, '?type=all');
     expect(getRequestedFilters()).toEqual(["references.collections.type=eq='dataset'"]);
