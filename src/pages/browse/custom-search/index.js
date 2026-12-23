@@ -65,43 +65,65 @@ export const cycleOption = (options = {}, option) => {
   return { [INCLUDE]: [...included, option], [EXCLUDE]: excluded };
 };
 
+// Set the types of the fields which are searched by range
+const RANGE_TYPES = ['int', 'float', 'date'];
+
 // Set a regular expression for numeric values
 const NUMERIC_REGEXP = new RegExp(/[0-9+-.,]*/);
 
-// Parse the URL filters back to our internal query format
-// Filters which are not built by this component are ignored
-export const parseUrlFilters = urlFilters => {
-  const internalQuery = {};
-  getFiltersList(urlFilters).forEach(filter => {
-    const conditions = parseFilter(filter);
-    // Filters with several conditions are never built by this component
-    if (!conditions || conditions.length !== 1) return;
-    const { path, operator, values } = conditions[0];
-    const field = availableFields.find(f => f.path === path);
-    if (!field) return;
-    // Handle equality and inequality (for checkbox values), the options to include and to exclude
-    // Empty values stand for fields with no value
-    if ((operator === INCLUDE || operator === EXCLUDE) && field.checkbox) {
-      const options = values.map(value => value === null ? NA_TAG : value);
-      internalQuery[path] = { ...internalQuery[path], [operator]: options };
-      return;
-    }
-    // The rest of components support one value only
-    if (values.length !== 1 || values[0] === null) return;
-    const value = values[0];
-    // Handle string search
-    if (operator === '~=' || operator === '==') {
-      internalQuery[path] = value;
-      return;
-    }
-    // Handle numeric ranges
-    if (operator === '>' || operator === '<') {
-      const rangeSide = operator === '>' ? 'min' : 'max';
-      internalQuery[path] = { ...internalQuery[path], [rangeSide]: value };
-    }
-  });
-  return internalQuery;
+// Parse a single URL filter back to our internal query format, as the field path and its value
+// Values with several keys (e.g. options to include and to exclude) may be split in several filters
+// Return null if this component is not able to show the filter and write it back exactly as it was
+const parseUrlFilter = filter => {
+  const conditions = parseFilter(filter);
+  // Filters with several conditions are never built by this component
+  if (!conditions || conditions.length !== 1) return null;
+  const { path, operator, values } = conditions[0];
+  const field = availableFields.find(f => f.path === path);
+  if (!field) return null;
+  // Handle equality and inequality (for checkbox values), the options to include and to exclude
+  // Empty values stand for fields with no value
+  if (field.checkbox) {
+    if (operator !== INCLUDE && operator !== EXCLUDE) return null;
+    return { path, value: { [operator]: values.map(value => value === null ? NA_TAG : value) } };
+  }
+  // The rest of components support one value only
+  if (values.length !== 1 || !values[0]) return null;
+  const value = values[0];
+  // Handle string search
+  // Note that exact matches are not supported, since they would be written back as partial matches
+  if (operator === '~=') return { path, value };
+  // Handle numeric and date ranges
+  if (operator === '>' || operator === '<') {
+    if (!RANGE_TYPES.includes(field.type)) return null;
+    if (field.type !== 'date' && isNaN(+value)) return null;
+    return { path, value: { [operator === '>' ? 'min' : 'max']: value } };
+  }
+  return null;
 };
+
+// Split the URL filters in those which are handled by this component, in our internal query format, and the others
+// The others (e.g. fields which are not in the menu) must be kept in the URL as they are
+const splitUrlFilters = urlFilters => {
+  const query = {};
+  const others = [];
+  getFiltersList(urlFilters).forEach(filter => {
+    const parsed = parseUrlFilter(filter);
+    if (!parsed) return others.push(filter);
+    const { path, value } = parsed;
+    const previous = query[path];
+    if (previous === undefined) query[path] = value;
+    // There is room for one filter of each kind per field
+    else if (typeof previous === 'string' || typeof value === 'string'
+      || Object.keys(value).some(key => key in previous)) others.push(filter);
+    else query[path] = { ...previous, ...value };
+  });
+  return { query, others };
+};
+
+// Parse the URL filters back to our internal query format
+// Filters which are not handled by this component are ignored
+export const parseUrlFilters = urlFilters => splitUrlFilters(urlFilters).query;
 
 // Parse the query to an URL with the corresponding API filters
 // Note that this function is called only at the end, when the search button is pressed
@@ -147,6 +169,9 @@ export const parseQuery = (currentQuery, currentLocation) => {
   // This may happen when a numeric textfield has text
   if (errors > 0) return;
 
+  // Keep the current filters which are not handled by this component
+  filters.push(...splitUrlFilters(currentParams.filter).others);
+
   // Set the new filters while preserving the rest of parameters (e.g. sort parameters)
   const params = {
     ...currentParams,
@@ -157,14 +182,17 @@ export const parseQuery = (currentQuery, currentLocation) => {
   return '/browse?' + stringifyQuery(params);
 };
 
+// Parse the parameters of an URL, with its filters sorted since their order does not matter
+const parseSortedParameters = search => {
+  const { filter, ...parameters } = parse(search, { ignoreQueryPrefix: true });
+  return { ...parameters, filter: getFiltersList(filter).sort() };
+};
+
 // Check if an URL leads to the current location, regardless of how its parameters are encoded or sorted
 export const isCurrentLocation = (url, currentLocation) => {
   const [pathname, search = ''] = url.split('?');
   if (pathname !== currentLocation.pathname) return false;
-  return isEqual(
-    parse(search),
-    parse(currentLocation.search, { ignoreQueryPrefix: true }),
-  );
+  return isEqual(parseSortedParameters(search), parseSortedParameters(currentLocation.search));
 };
 
 // Set the tag to be shown for null and undefined values
