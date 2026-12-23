@@ -11,6 +11,12 @@ export default function processHostConfig (hostConfig) {
     Object.entries(getDefaultHostConfig(host)).forEach(([ field, defaultValue ]) => {
         if (!hostConfig[field]) hostConfig[field] = defaultValue;
     });
+    // Exclude the query fields which exist only in the global API if this is not a global client
+    if (!hostConfig.global) hostConfig.queryFields = Object.fromEntries(
+        Object.entries(hostConfig.queryFields).map(
+            ([ category, fields ]) => [ category, fields.filter(field => !field.global) ]
+        )
+    );
     // If the client is not in "production mode" then allow also the "published" query
     if (!hostConfig.production) hostConfig.queryFields["Other"].push({
         "name": "Published",

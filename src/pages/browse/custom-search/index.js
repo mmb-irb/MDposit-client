@@ -1,6 +1,6 @@
 // React
 import React, { useState, useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useNavigationType } from 'react-router';
 import { parse } from 'qs';
 import { isEqual } from 'lodash-es';
 
@@ -71,6 +71,9 @@ const RANGE_TYPES = ['int', 'float', 'date'];
 // Set a regular expression for numeric values
 const NUMERIC_REGEXP = new RegExp(/[0-9+-.,]*/);
 
+// Get the operator of a text field: partial matches, or exact matches for those fields which ask for it (e.g. accessions)
+const getTextOperator = field => field.exact ? '==' : '~=';
+
 // Parse a single URL filter back to our internal query format, as the field path and its value
 // Values with several keys (e.g. options to include and to exclude) may be split in several filters
 // Return null if this component is not able to show the filter and write it back exactly as it was
@@ -91,8 +94,8 @@ const parseUrlFilter = filter => {
   if (values.length !== 1 || !values[0]) return null;
   const value = values[0];
   // Handle string search
-  // Note that exact matches are not supported, since they would be written back as partial matches
-  if (operator === '~=') return { path, value };
+  // Note that only the operator of the field is supported, since the filter would be written back with it
+  if (operator === getTextOperator(field)) return { path, value };
   // Handle numeric and date ranges
   if (operator === '>' || operator === '<') {
     if (!RANGE_TYPES.includes(field.type)) return null;
@@ -139,7 +142,9 @@ export const parseQuery = (currentQuery, currentLocation) => {
     const currentField = availableFields.find(f => f.path === key);
     // In case it is a string search it means it comes from a string textfield
     if (typeof value === 'string') {
-      if (value) filters.push(buildFilter(key, '~=', value));
+      // Exact matches would never match with the spaces around a pasted value
+      const text = currentField.exact ? value.trim() : value;
+      if (text) filters.push(buildFilter(key, getTextOperator(currentField), text));
       return;
     }
     // In case it has min or max propierties it comes from a number/date range pair of textfields
@@ -209,6 +214,8 @@ const CustomSearch = ({ sticky = false }) => {
 
   // Get the location
   const location = useLocation();
+  // Get how the user got to the current location: a new URL ('PUSH') or the browser history ('POP')
+  const navigationType = useNavigationType();
   
   // Parse the filter parameter from URL
   const urlParams = parseLocationSearch(location.search);
@@ -227,6 +234,10 @@ const CustomSearch = ({ sticky = false }) => {
 
   // Reset query when URL changes
   useEffect(() => {
+    // Skip it when the new URL was just written by this component, since the user may have kept typing meanwhile
+    // Note that going back to one of these URLs is a 'POP', and then the query must be reset
+    const menuUrl = location.state && location.state.menuUrl;
+    if (navigationType === 'PUSH' && menuUrl && isCurrentLocation(menuUrl, location)) return;
     setQuery(parseUrlFilters(urlFilters));
   }, [location.search]);
 
@@ -236,14 +247,15 @@ const CustomSearch = ({ sticky = false }) => {
     // The query is reset on every URL change, so navigating to the same URL would push a duplicate history entry
     if (isCurrentLocation(browseURL, location)) return;
     isUserInitiatedSearchRef.current = true; // Set the ref instead of state
-    history(browseURL);
+    history(browseURL, { state: { menuUrl: browseURL } });
   };
 
   // Call the parse and search function after a delay time with no chnages in the query
+  // Wait again when the URL changes, so the query is always compared to the current URL
   useEffect(() => {
     const timeout = setTimeout(parseAndSearch, SEARCH_DELAY);
     return () => clearTimeout(timeout);
-  }, [query]);
+  }, [query, location.search]);
 
   // Query all the available fields using the 'options' endpoint
   const returnQuery = buildReturnQuery(availableFields);

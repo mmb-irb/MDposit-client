@@ -451,6 +451,15 @@ export default {
     ],
         "General annotations": [
         {
+            "name": "Accession",
+            "path": "accession",
+            "type": "string",
+            "example": "MD-A00001",
+            "options": false,
+            // Accessions are identifiers, so they are searched by exact matches only
+            "exact": true,
+        },
+        {
             "name": "Name",
             "path": "metadata.NAME",
             "type": "string",
@@ -494,6 +503,16 @@ export default {
             "example": "cv19",
             "options": true,
             "checkbox": true,
+        },
+        {
+            "name": "Collection accession",
+            "path": "references.collections.accession",
+            "type": "string",
+            "example": "MDC-A0001",
+            "options": false,
+            "exact": true,
+            // Collections have accession only in the global database
+            "global": true,
         },
     ],
     "Other": [

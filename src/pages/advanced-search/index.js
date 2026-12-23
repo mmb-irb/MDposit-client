@@ -89,6 +89,11 @@ const availableComparators = {
     { name: 'before', operator: '<', negatedOperator: '>=' },
   ],
 };
+// Get the comparators of a field
+// Fields which are searched by exact matches only (e.g. accessions) can not be compared by partial matches
+export const getFieldComparators = field => field.exact
+  ? availableComparators[field.type].filter(comparator => comparator.name === 'equals')
+  : availableComparators[field.type];
 // Set the operators which support several values, which are matched if any value matches
 const MULTIPLE_VALUES_OPERATORS = ['==', '~='];
 // Set the maximum number of filters a query may be translated to
@@ -295,7 +300,7 @@ const AdvancedSearch = () => {
       );
       // Get the available comparator options for the current field type
       const comparatorOptions = currentField &&
-        availableComparators[currentField.type].map(c => c.name);
+        getFieldComparators(currentField).map(c => c.name);
       // Seth whenever the value text input must be rendered
       const isBoolean = currentField && currentField.type === 'boolean';
       const isDate = currentField && currentField.type === 'date';
@@ -346,7 +351,7 @@ const AdvancedSearch = () => {
               );
               const newComparatorOptions =
                 newField &&
-                availableComparators[newField.type].map(c => c.name);
+                getFieldComparators(newField).map(c => c.name);
               // If the new field has not the previously selected comparator option then we reset it
               if (newComparatorOptions.indexOf(object.comparator) === -1)
                 object.comparator = '';

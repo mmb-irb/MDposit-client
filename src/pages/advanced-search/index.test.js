@@ -1,10 +1,23 @@
-import { getFilters } from '.';
+import { getFilters, getFieldComparators } from '.';
 
 // Shortcuts to build query objects
 const field = (name, comparator, value = '', is = true) => ({ field: name, comparator, value, is });
 const logic = (name, fields, is = true) => ({ logic: name, fields, is });
 
+describe('getFieldComparators', () => {
+  const names = field => getFieldComparators(field).map(comparator => comparator.name);
+
+  it('offers only exact matches for exact fields', () => {
+    expect(names({ type: 'string' })).toEqual(['contains', 'equals']);
+    expect(names({ type: 'string', exact: true })).toEqual(['equals']);
+  });
+});
+
 describe('getFilters', () => {
+  it('translates accessions', () => {
+    expect(getFilters(logic('AND', [field('Accession', 'equals', 'MD-A00HDE')]))).toEqual(["accession=eq='MD-A00HDE'"]);
+  });
+
   it('translates an AND of fields', () => {
     expect(getFilters(logic('AND', [
       field('PDB title', 'contains', 'spike'),
