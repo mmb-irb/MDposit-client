@@ -54,6 +54,7 @@ const Pagination = ({
 				search: search.search,
 				filter: search.filter,
 				option: search.option,
+				type: search.type,
 				page: newPage + 1 === DEFAULT_PAGE ? undefined : newPage + 1,
 				limit:
 					!search.limit || +search.limit === DEFAULT_LIMIT
@@ -73,6 +74,7 @@ const Pagination = ({
 				search: search.search,
 				filter: search.filter,
 				option: search.option,
+				type: search.type,
 				limit: +value === DEFAULT_LIMIT ? undefined : value,
 				sort: search.sort,
 				sortField: search.sortField,

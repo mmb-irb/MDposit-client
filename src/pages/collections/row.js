@@ -64,12 +64,12 @@ const Row = ({ data, highlight, index }) => {
       </TableCell>
       {/* preview */}
       <TableCell className={`${style.center} ${style['col-preview']}`}>
-        <LogoImg
+        {data.image && <LogoImg
           src={data.image}
           className={style['preview-img']}
           loading="lazy"
           alt={`Collection logo`}
-        />
+        />}
       </TableCell>
       {/* size */}
       <TableCell className={style.center}>

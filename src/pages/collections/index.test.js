@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 import useAPI from '../../hooks/use-api';
@@ -34,5 +34,39 @@ describe('CollectionBrowser', () => {
     expect(screen.getByText('No results were found')).toBeTruthy();
     expect(screen.queryByText(/^Row /)).toBeNull();
     expect(screen.getByText('0 matches')).toBeTruthy();
+  });
+
+  // Get the filters in the last API request
+  const getRequestedFilters = () => {
+    const url = useAPI.mock.calls[useAPI.mock.calls.length - 1][0];
+    return new URLSearchParams(url.split('?')[1]).getAll('filter');
+  };
+  const payload = { referencesCount: 0, references: [] };
+
+  it('lists only datasets by default', () => {
+    renderWith(payload, '');
+    expect(getRequestedFilters()).toEqual(["references.collections.type=eq='dataset'"]);
+  });
+
+  it('lists the collection type in the URL, together with the search', () => {
+    renderWith(payload, '?type=paper&search=cenp');
+    expect(getRequestedFilters()).toEqual([
+      "references.collections.type=eq='paper'",
+      "collectionName=ct='cenp'",
+    ]);
+  });
+
+  it('does not filter by type when all types are requested', () => {
+    renderWith(payload, '?type=all');
+    expect(getRequestedFilters()).toEqual([]);
+  });
+
+  it('changes the listed type with the selector and goes back to the first page', () => {
+    renderWith(payload, '?page=2');
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: 'Papers' }));
+    expect(getRequestedFilters()).toEqual(["references.collections.type=eq='paper'"]);
+    const url = useAPI.mock.calls[useAPI.mock.calls.length - 1][0];
+    expect(url).not.toContain('page=');
   });
 });

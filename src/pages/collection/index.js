@@ -101,6 +101,15 @@ const Collection = () => {
                             {Object.keys(optionValues).join(', ')}
                         </DecoratedListItem>)
                     })}
+                    {reference.doi && <DecoratedListItem title="DOI" breakWord>
+                        <a
+                        href={`https://doi.org/${reference.doi}`}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        >
+                        {reference.doi}
+                        </a>
+                    </DecoratedListItem>}
                     {reference.links && reference.links.length > 0 &&
                     <DecoratedListItem title="Links" breakWord>
                         {reference.links.map((link, l) => (
@@ -117,9 +126,9 @@ const Collection = () => {
                     </DecoratedListItem>}
                     </DecoratedList>
                 </div>
-                <LogoImg src={reference.image} loading="lazy" alt={`Collection logo`}
+                {reference.image && <LogoImg src={reference.image} loading="lazy" alt={`Collection logo`}
                     style={{ maxWidth: '30%', height: 'auto', margin: '0 1em' }}
-                />
+                />}
             </div>
             {reference.citation && <div style={{ marginTop: '0.5em' }}>
                 The use of any trajectory data in any reports or publications of

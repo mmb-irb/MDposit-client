@@ -258,10 +258,10 @@ const Overview = React.memo(() => {
                       See collection
                     </Button>
                   </div>
-                  <LogoImg
+                  {collection.image && <LogoImg
                     src={collection.image} loading="lazy" alt={`Collection logo`}
                     style={{ maxWidth: '30%', height: 'auto', margin: '0 1em' }}
-                  />
+                  />}
                 </div>
               </div>
             ))}

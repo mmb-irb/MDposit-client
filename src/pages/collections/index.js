@@ -13,6 +13,10 @@ import {
   TableRow,
   TableFooter,
   Typography,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from '@mui/material';
 
 // Additional components
@@ -41,6 +45,17 @@ import style from './style.module.css';
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
 
+// Set the available collection types and their labels in the selector
+// Only datasets are listed by default. The type is set in the URL when it is not the default one
+const ALL_TYPES = 'all';
+const DEFAULT_TYPE = 'dataset';
+const COLLECTION_TYPES = {
+    dataset: 'Datasets',
+    paper: 'Papers',
+    family: 'Families',
+    [ALL_TYPES]: 'All',
+};
+
 // This component relies in the location search (the URL) to set the API query
 // However we may force an additional URL-hidden unavoidable query
 const CollectionBrowser = () => {
@@ -51,14 +66,31 @@ const CollectionBrowser = () => {
     // Parse the location search, including all current query parameters
     const search = useMemo(() => parseLocationSearch(location.search), [location.search]);
 
+    // Get the collection type to be listed
+    const type = search.type || DEFAULT_TYPE;
+
     // Convert the specified object back to a single encoded string for the query
     const searchString = useMemo(() => {
         const searchParameters = {}
         if (search.page) searchParameters.page = search.page;
         if (search.limit) searchParameters.limit = search.limit;    
-        if (search.search) searchParameters.filter = buildFilter('references.collections.name', '~=', search.search);
+        // Collections must match all filters
+        const filters = [];
+        if (type !== ALL_TYPES) filters.push(buildFilter('references.collections.type', '==', type));
+        if (search.search) filters.push(buildFilter('references.collections.name', '~=', search.search));
+        if (filters.length > 0) searchParameters.filter = filters;
         return stringifyQuery(searchParameters);
-    }, [search]);
+    }, [search, type]);
+
+    // Change the collection type in the URL and go back to the first page
+    const handleTypeChange = ({ target: { value } }) => history({
+        ...location,
+        search: stringifyQuery({
+            ...search,
+            type: value === DEFAULT_TYPE ? undefined : value,
+            page: undefined,
+        }),
+    });
 
     // Reference data from the API
     const collectionsUrl = `${BASE_VERSIONED_PATH}/references/collections?${searchString}`;
@@ -114,6 +146,19 @@ const CollectionBrowser = () => {
 
         <div ref={componentRef}>
             <SearchBar/>
+            <FormControl size="small" style={{ marginTop: '1em', minWidth: '12em' }}>
+                <InputLabel id="collection-type-label">Collection type</InputLabel>
+                <Select
+                    labelId="collection-type-label"
+                    label="Collection type"
+                    value={type}
+                    onChange={handleTypeChange}
+                >
+                    {Object.entries(COLLECTION_TYPES).map(([value, label]) =>
+                        <MenuItem key={value} value={value}>{label}</MenuItem>
+                    )}
+                </Select>
+            </FormControl>
             {/* Render a 'no results' card when there are no results for the last search */}
             {noResults ? (
             <Card className={style['no-results-card']} style={{ marginTop: '1em' }}>

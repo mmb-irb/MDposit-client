@@ -135,7 +135,7 @@ const AccessionHeader = ({ page, primaryDarkColor }) => {
         )}
       </Typography>
       {/* Main collection image */}
-      {mainCollectionReference && <a href={`/#/collection/${mainCollectionId}`} target="_blank" rel="noreferrer noopener">
+      {mainCollectionReference && mainCollectionReference.image && <a href={`/#/collection/${mainCollectionId}`} target="_blank" rel="noreferrer noopener">
         <LogoImg
           src={mainCollectionReference.image} loading="lazy" alt={`Collection logo`}
           title={mainCollectionHoverText}

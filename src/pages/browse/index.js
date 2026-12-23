@@ -98,6 +98,15 @@ const OptionsFilter = ({ location, search, history }) => {
   const referencesUrl = optionsField === 'metadata.COLLECTIONS' ?
     `${BASE_VERSIONED_PATH}/references/collections?limit=100` : null;
   const { payload: referencesPayload, error: referencesError } = useAPI(referencesUrl);
+  // Only collections of type 'dataset' are offered in the selector, although any other may be set in the URL
+  // Note that collections with no reference have no type, so they are not offered either
+  const datasetIds = useMemo(() => new Set(referencesPayload ? referencesPayload.references
+    .filter(reference => reference.type === 'dataset')
+    .map(reference => reference.id) : []), [referencesPayload]);
+  // Options which are not collections are always offered
+  const isOffered = value => value === ALL || !referencesUrl || datasetIds.has(value);
+  // Do not offer any option until we know which collections are datasets
+  const waitingReferences = Boolean(referencesUrl) && !referencesPayload;
   if (referencesPayload) {
     const collectionNames = {};
     referencesPayload.references.forEach(reference => {
@@ -110,10 +119,10 @@ const OptionsFilter = ({ location, search, history }) => {
   // Remove null values since they are not queryable
   const availableOptions = useMemo(() => {
     let actualOptions = [];
-    if (optionsPayload)
+    if (optionsPayload && !waitingReferences)
       actualOptions = Object.keys(optionsPayload[optionsField]).filter(key => key !== 'null');
     return [ALL, ...actualOptions];
-  }, [optionsPayload]);
+  }, [optionsPayload, waitingReferences]);
 
   // Sync selectedOption with the URL (search.option)
   useEffect(() => {
@@ -147,6 +156,7 @@ const OptionsFilter = ({ location, search, history }) => {
 
   if (!optionsField) return null;
   if (optionsError) return optionsError.toString();
+  if (referencesError) return referencesError.toString();
 
   return (
     <FormControl className={style.selector}>
@@ -158,7 +168,8 @@ const OptionsFilter = ({ location, search, history }) => {
         className={style.fillheight}
       >
         {availableOptions.map((value, i) => (
-          <MenuItem key={i} value={value}>
+          // Options not offered are hidden instead of removed so the name of the selected one is still displayed
+          <MenuItem key={i} value={value} style={isOffered(value) ? undefined : { display: 'none' }}>
             {HOST_CONFIG.optionsNiceNames[value] || value}
           </MenuItem>
         ))}
